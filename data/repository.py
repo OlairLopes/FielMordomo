@@ -24,6 +24,7 @@ from data.repo_tesoureiros import (
     _dados_tesoureiro,
 )  # noqa: F401
 from data.repo_backup import *  # noqa: F401,F403
+from data.repo_aniversarios import *  # noqa: F401,F403
 from data.repo_backup import (
     _extrair_banco_backup_igreja,
 )  # noqa: F401

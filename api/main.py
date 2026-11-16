@@ -1,0 +1,244 @@
+"""API do FielMordomo: membros, aniversariantes e envio de mensagens de aniversario.
+
+Autenticacao: cabecalho X-API-Key com a chave da igreja (ver api/chaves.py).
+Escopos:
+  leitura       -> membros e aniversariantes, sem telefone
+  aniversarios  -> alem disso: telefones, previa e envio das mensagens de aniversario
+
+Regras do envio: somente membros ATIVOS, sem opt-out, com telefone valido, e no maximo
+uma mensagem por membro por dia. Sem confirmar=true nada e enviado.
+"""
+import datetime
+import threading
+import time
+
+from fastapi import Depends, FastAPI, Header, HTTPException, Path, Query
+
+from api.chaves import verificar_chave
+from api.envio import obter_remetente
+from data import repo_base as base
+from data import repository as repo
+from utils.aniversarios import (
+    ASSINATURA_PADRAO,
+    aniversariantes_do_mes,
+    montar_mensagem_aniversario,
+    normalizar_telefone,
+    preparar_df_aniv,
+)
+
+app = FastAPI(
+    title="FielMordomo API",
+    version="1.1.0",
+    description="Membros, aniversariantes e envio de mensagens de aniversario.",
+)
+
+LIMITE_REQUISICOES = 60          # por chave, por janela
+JANELA_SEGUNDOS = 60
+CHAVE_ASSINATURA = "assinatura_mensagens"
+_contadores = {}
+_trava = threading.Lock()
+
+
+def _limitar(chave: str) -> None:
+    agora = time.monotonic()
+    with _trava:
+        inicio, quantidade = _contadores.get(chave, (agora, 0))
+        if agora - inicio >= JANELA_SEGUNDOS:
+            inicio, quantidade = agora, 0
+        quantidade += 1
+        _contadores[chave] = (inicio, quantidade)
+        if quantidade > LIMITE_REQUISICOES:
+            raise HTTPException(status_code=429, detail="Limite de requisicoes excedido. Tente em instantes.")
+
+
+def _exige(*escopos):
+    """Dependencia: exige chave de um dos escopos informados para a igreja do caminho."""
+
+    def autenticar(
+        slug: str = Path(..., min_length=1, max_length=40),
+        x_api_key: str = Header(default=""),
+    ) -> str:
+        if not x_api_key:
+            raise HTTPException(status_code=401, detail="Informe a chave no cabecalho X-API-Key.")
+        _limitar(x_api_key)
+        verificado = verificar_chave(x_api_key)
+        if verificado is None:
+            raise HTTPException(status_code=401, detail="Chave invalida.")
+        slug_chave, escopo = verificado
+        if slug_chave != slug.strip().lower():
+            raise HTTPException(status_code=403, detail="Esta chave nao pertence a esta igreja.")
+        if escopo not in escopos:
+            raise HTTPException(status_code=403, detail="Esta chave nao tem permissao para este recurso.")
+        return slug_chave
+
+    return autenticar
+
+
+autenticar_leitura = _exige("leitura", "aniversarios")
+autenticar_aniversarios = _exige("aniversarios")
+
+
+def _data_referencia(dia: str) -> datetime.date:
+    if not dia:
+        return datetime.date.today()
+    try:
+        return datetime.date.fromisoformat(dia)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Data invalida. Use AAAA-MM-DD.")
+
+
+def _mascarar_telefone(telefone: str) -> str:
+    return f"{'*' * (len(telefone) - 4)}{telefone[-4:]}" if telefone else ""
+
+
+def _destinatarios(slug: str, dia: datetime.date):
+    """Membros ativos com aniversario na data, sem opt-out e ainda sem envio no dia."""
+    df = base.carregar_cadastros(slug)
+    if df.empty:
+        return [], []
+    df = df[df["situacao"].fillna("").astype(str).str.upper() == "ATIVO"]
+    if "opt_out_mensagens" in df.columns:
+        df = df[df["opt_out_mensagens"].fillna(0).astype(int) != 1]
+    aniv = preparar_df_aniv(df)
+    if aniv.empty:
+        return [], []
+    do_dia = aniv[(aniv["dia_aniv"] == dia.day) & (aniv["mes_aniv"] == dia.month)]
+    ja_enviados = repo.ids_ja_enviados(slug, dia.isoformat())
+
+    igreja = base.buscar_igreja_por_slug(slug) or {}
+    nome_igreja = igreja.get("nome", "")
+    assinatura = base.obter_config_igreja(slug, CHAVE_ASSINATURA, ASSINATURA_PADRAO) or ASSINATURA_PADRAO
+
+    prontos, ignorados = [], []
+    for _, r in do_dia.sort_values("nome").iterrows():
+        id_c = int(r["id_cadastro"])
+        nome = str(r.get("nome", "") or "")
+        if id_c in ja_enviados:
+            continue
+        telefone = normalizar_telefone(r.get("telefone", ""))
+        if telefone is None:
+            ignorados.append({"id_cadastro": id_c, "nome": nome, "motivo": "sem telefone valido"})
+            continue
+        texto = montar_mensagem_aniversario(nome, nome_igreja, str(r.get("sexo", "") or ""), assinatura)
+        prontos.append({"id_cadastro": id_c, "nome": nome, "telefone": telefone, "mensagem": texto})
+    return prontos, ignorados
+
+
+@app.get("/v1/saude", tags=["sistema"])
+def saude():
+    return {"ok": True}
+
+
+@app.get("/v1/igrejas/{slug}/membros", tags=["membros"])
+def listar_membros(
+    slug: str = Path(..., min_length=1, max_length=40),
+    situacao: str = Query("", description="Filtra por situacao (ex.: ATIVO). Vazio = todas."),
+    slug_autenticado: str = Depends(autenticar_leitura),
+):
+    df = base.carregar_cadastros(slug_autenticado)
+    if df.empty:
+        return {"igreja": slug_autenticado, "total": 0, "itens": []}
+    df = df[df["tipo_cadastro"].fillna("").astype(str).str.upper() == "MEMBRO"]
+    if situacao.strip():
+        df = df[df["situacao"].fillna("").astype(str).str.upper() == situacao.strip().upper()]
+    itens = [
+        {
+            "id_cadastro": int(r["id_cadastro"]),
+            "nome": str(r.get("nome", "") or ""),
+            "funcao": str(r.get("funcao", "") or ""),
+            "situacao": str(r.get("situacao", "") or ""),
+        }
+        for _, r in df.iterrows()
+    ]
+    return {"igreja": slug_autenticado, "total": len(itens), "itens": itens}
+
+
+@app.get("/v1/igrejas/{slug}/aniversariantes", tags=["membros"])
+def listar_aniversariantes(
+    slug: str = Path(..., min_length=1, max_length=40),
+    mes: int = Query(default=0, ge=0, le=12, description="1 a 12. Zero = mes atual."),
+    slug_autenticado: str = Depends(autenticar_leitura),
+):
+    mes_ref = mes or datetime.date.today().month
+    df = preparar_df_aniv(base.carregar_cadastros(slug_autenticado))
+    do_mes = aniversariantes_do_mes(df, mes_ref)
+    itens = [
+        {
+            "id_cadastro": int(r["id_cadastro"]),
+            "nome": str(r.get("nome", "") or ""),
+            "dia": int(r["dia_aniv"]),
+            "data": str(r["aniv_str"]),
+            "idade": int(r["idade"]),
+        }
+        for _, r in do_mes.iterrows()
+    ] if not do_mes.empty else []
+    return {"igreja": slug_autenticado, "mes": mes_ref, "total": len(itens), "itens": itens}
+
+
+@app.get("/v1/igrejas/{slug}/aniversarios/destinatarios", tags=["aniversarios"])
+def destinatarios(
+    slug: str = Path(..., min_length=1, max_length=40),
+    dia: str = Query("", description="Data AAAA-MM-DD. Vazio = hoje."),
+    slug_autenticado: str = Depends(autenticar_aniversarios),
+):
+    data_ref = _data_referencia(dia)
+    prontos, ignorados = _destinatarios(slug_autenticado, data_ref)
+    return {
+        "igreja": slug_autenticado,
+        "data": data_ref.isoformat(),
+        "total": len(prontos),
+        "itens": prontos,
+        "ignorados": ignorados,
+    }
+
+
+@app.post("/v1/igrejas/{slug}/aniversarios/envios", tags=["aniversarios"])
+def enviar_aniversarios(
+    slug: str = Path(..., min_length=1, max_length=40),
+    dia: str = Query("", description="Data AAAA-MM-DD. Vazio = hoje."),
+    confirmar: bool = Query(False, description="So envia se for true. Padrao: somente previa."),
+    slug_autenticado: str = Depends(autenticar_aniversarios),
+    remetente=Depends(obter_remetente),
+):
+    data_ref = _data_referencia(dia)
+    prontos, ignorados = _destinatarios(slug_autenticado, data_ref)
+
+    if not confirmar:
+        return {
+            "modo": "previa",
+            "igreja": slug_autenticado,
+            "data": data_ref.isoformat(),
+            "total": len(prontos),
+            "itens": [
+                {"id_cadastro": i["id_cadastro"], "nome": i["nome"],
+                 "telefone": _mascarar_telefone(i["telefone"]), "mensagem": i["mensagem"]}
+                for i in prontos
+            ],
+            "ignorados": ignorados,
+            "aviso": "Nada foi enviado. Repita com confirmar=true para enviar.",
+        }
+
+    resultados = []
+    for item in prontos:
+        if not repo.reservar_envio(slug_autenticado, item["id_cadastro"], data_ref.isoformat(), item["telefone"]):
+            resultados.append({"id_cadastro": item["id_cadastro"], "nome": item["nome"], "status": "ja_enviado"})
+            continue
+        try:
+            ok = remetente.enviar(item["telefone"], item["mensagem"])
+        except Exception:
+            ok = False
+        if not ok:
+            repo.cancelar_reserva_envio(slug_autenticado, item["id_cadastro"], data_ref.isoformat())
+        resultados.append({"id_cadastro": item["id_cadastro"], "nome": item["nome"],
+                           "status": "enviado" if ok else "falhou"})
+
+    return {
+        "modo": "envio",
+        "igreja": slug_autenticado,
+        "data": data_ref.isoformat(),
+        "enviados": sum(1 for r in resultados if r["status"] == "enviado"),
+        "falhas": sum(1 for r in resultados if r["status"] == "falhou"),
+        "ja_enviados": sum(1 for r in resultados if r["status"] == "ja_enviado"),
+        "ignorados": ignorados,
+        "itens": resultados,
+    }

@@ -1693,6 +1693,7 @@ def _garantir_colunas_cadastros(conn):
         ("cidade", "TEXT DEFAULT ''"),
         ("cep", "TEXT DEFAULT ''"),
         ("foto", "TEXT DEFAULT ''"),
+        ("opt_out_mensagens", "INTEGER DEFAULT 0"),
     ]:
         if col not in cols:
             conn.execute(f"ALTER TABLE cadastros ADD COLUMN {col} {tipo}")

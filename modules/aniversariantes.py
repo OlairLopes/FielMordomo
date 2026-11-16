@@ -14,6 +14,9 @@ import requests
 import pandas as pd
 import streamlit as st
 
+from utils.aniversarios import aniversariantes_de_hoje as _aniversariantes_hoje
+from utils.aniversarios import preparar_df_aniv as _preparar_df_aniv
+
 from data.repository import carregar_cadastros
 from utils.helpers import slug_da_sessao, gerar_csv
 from utils.helpers import cabecalho_modulo
@@ -445,84 +448,8 @@ def _registrar_envio(slug, data_ref, telefone, nome):
 # DADOS DOS ANIVERSARIANTES
 # ─────────────────────────────────────────────────────────────
 
-def _preparar_df_aniv(df_cad):
-    if df_cad.empty or "data_nascimento" not in df_cad.columns:
-        return pd.DataFrame()
-
-    if "tipo_cadastro" not in df_cad.columns:
-        return pd.DataFrame()
-
-    df = df_cad[
-        df_cad["tipo_cadastro"].fillna("").astype(str).str.upper() == "MEMBRO"
-    ].copy()
-
-    df = df[df["data_nascimento"].fillna("").astype(str).str.strip() != ""]
-
-    if df.empty:
-        return df
-
-    def parse_data(d):
-        texto = str(d).strip()
-
-        if not texto:
-            return None
-
-        formatos = [
-            "%Y-%m-%d",
-            "%d/%m/%Y",
-            "%d-%m-%Y",
-        ]
-
-        for fmt in formatos:
-            try:
-                return datetime.datetime.strptime(texto, fmt).date()
-            except (ValueError, TypeError):
-                logging.exception("Erro ignorado silenciosamente")
-
-        try:
-            return datetime.date.fromisoformat(texto)
-        except (ValueError, TypeError):
-            logging.exception("aniversariantes._preparar_df_aniv: erro tratado")
-            return None
-
-    df["dt_nasc"] = df["data_nascimento"].apply(parse_data)
-    df = df[df["dt_nasc"].notna()].copy()
-
-    if df.empty:
-        return df
-
-    hoje = datetime.date.today()
-
-    df["dia_aniv"] = df["dt_nasc"].apply(lambda d: d.day)
-    df["mes_aniv"] = df["dt_nasc"].apply(lambda d: d.month)
-
-    df["idade"] = df["dt_nasc"].apply(
-        lambda d: hoje.year - d.year - (
-            (hoje.month, hoje.day) < (d.month, d.day)
-        )
-    )
-
-    df["aniv_str"] = df["dt_nasc"].apply(lambda d: d.strftime("%d/%m"))
-
-    if "sexo" not in df.columns:
-        df["sexo"] = ""
-
-    if "telefone" not in df.columns:
-        df["telefone"] = ""
-
-    if "nome" not in df.columns:
-        df["nome"] = ""
-
-    return df
 
 
-def _aniversariantes_hoje(df_aniv):
-    hoje = datetime.date.today()
-
-    return df_aniv[
-        (df_aniv["dia_aniv"] == hoje.day) &
-        (df_aniv["mes_aniv"] == hoje.month)
-    ].sort_values("nome")
 
 
 # ─────────────────────────────────────────────────────────────
