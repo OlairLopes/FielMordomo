@@ -11,7 +11,6 @@ import pandas as pd
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 import streamlit as st
-import streamlit.components.v1 as components
 
 from data.repository import (
     carregar_cadastros,
@@ -1589,7 +1588,7 @@ def _render_impressao_chamada(slug, id_classe, nome_classe):
         html_chamada = _gerar_html_chamada_classe(
             igreja, nome_classe, data_impressao, tema, professor, alunos,
         )
-        components.html(html_chamada, height=760, scrolling=True)
+        st.iframe(html_chamada, height=760)
         st.download_button(
             "📥 Baixar lista de chamada (HTML)",
             data=html_chamada,
@@ -2792,7 +2791,7 @@ def _render_escala(slug):
                 html_escala = _gerar_html_escala_professores(
                     igreja, periodo_texto, filtro_classe, escala, filtro_professor,
                 )
-                components.html(html_escala, height=760, scrolling=True)
+                st.iframe(html_escala, height=760)
                 sufixo_professor = (
                     "_" + re.sub(r"[^a-z0-9]+", "_", filtro_professor.lower()).strip("_")
                     if filtro_professor != "Todos"

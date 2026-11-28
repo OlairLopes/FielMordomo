@@ -4,7 +4,6 @@ Use COR[...] em codigo Python (ex.: cores de graficos) e injete ESTILOS_PUBLICOS
 nas telas publicas que precisam de classes CSS em vez de estilo inline.
 """
 import streamlit as st
-import streamlit.components.v1 as components
 
 COR = {
     "navy": "#061B44",
@@ -93,4 +92,4 @@ def definir_idioma_pagina() -> None:
     """Declara lang="pt-BR" na pagina (WCAG 3.1.1). Scripts em st.markdown nao executam;
     por isso o ajuste roda dentro de um componente. O contêiner dele e escondido para
     nao deixar espaco vazio (o script continua executando em iframe oculto)."""
-    components.html(_SCRIPT_IDIOMA, height=0)
+    st.iframe(_SCRIPT_IDIOMA, height=0)

@@ -12,7 +12,6 @@ import urllib.parse
 import pandas as pd
 import requests
 import streamlit as st
-import streamlit.components.v1 as components
 
 from data.models import Lancamento
 from data.repository import (
@@ -1460,7 +1459,7 @@ def modal_visualizar_lancamento(sel, igreja, slug, df_cad):
         st.caption("Pre-visualizacao do cupom. Use os botoes abaixo para imprimir ou baixar.")
 
         html_preview = _gerar_html_comprovante(dict(sel), igreja, slug, auto_imprimir=False)
-        components.html(html_preview, height=560, scrolling=True)
+        st.iframe(html_preview, height=560)
 
         html_full = _gerar_html_comprovante(dict(sel), igreja, slug, auto_imprimir=True)
         st.download_button(
@@ -1938,7 +1937,7 @@ def render():
             if lote_comprovante_key in st.session_state:
                 st.divider()
                 st.success("Lancamentos salvos! Comprovante consolidado:")
-                components.html(st.session_state[lote_comprovante_key], height=700, scrolling=True)
+                st.iframe(st.session_state[lote_comprovante_key], height=700)
                 st.download_button(
                     "Baixar comprovante consolidado",
                     data=st.session_state[lote_comprovante_key],
@@ -2122,7 +2121,7 @@ def render():
                             inicio_caixa, fim_caixa,
                             forma_pagamento=forma_caixa,
                         )
-                        components.html(html_caixa, height=760, scrolling=True)
+                        st.iframe(html_caixa, height=760)
                         sufixo_periodo = (
                             f"{inicio_caixa:%Y%m%d}"
                             if inicio_caixa == fim_caixa
