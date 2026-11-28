@@ -8,7 +8,6 @@ import unicodedata
 
 import streamlit as st
 import pandas as pd
-import streamlit.components.v1 as components
 from PIL import Image
 
 from data.models import Cadastro, limpar_documento
@@ -1282,7 +1281,7 @@ def render():
                 "cidade": "",
             }
             html_form = _gerar_html_formulario_membro(row_imp, igreja, slug)
-            components.html(html_form, height=760, scrolling=True)
+            st.iframe(html_form, height=760)
             st.download_button(
                 "Baixar formulario em branco HTML",
                 data=html_form,
@@ -1314,7 +1313,7 @@ def render():
                 )
                 row_imp = op_membros[membro_imp]
                 html_form = _gerar_html_formulario_membro(row_imp, igreja, slug)
-                components.html(html_form, height=760, scrolling=True)
+                st.iframe(html_form, height=760)
                 nome_arquivo = (
                     "formulario_cadastro_"
                     + str(row_imp.get("nome", "membro")).strip().replace(" ", "_").lower()
