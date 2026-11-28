@@ -947,7 +947,12 @@ def _menu_contribuicoes():
     for _, igreja in igrejas.iterrows():
         if not bool(igreja["ativa"]):
             continue
-        if obter_pix_igreja(igreja["slug"])["chave"]:
+        try:
+            tem_pix = bool(obter_pix_igreja(igreja["slug"])["chave"])
+        except Exception:
+            LOGGER.exception("Falha ao ler o Pix da igreja %s para o menu de contribuicoes.", igreja["slug"])
+            continue
+        if tem_pix:
             opcoes.append((igreja["nome"], igreja["slug"]))
     if not opcoes:
         return ""
