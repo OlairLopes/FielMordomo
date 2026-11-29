@@ -92,4 +92,4 @@ def definir_idioma_pagina() -> None:
     """Declara lang="pt-BR" na pagina (WCAG 3.1.1). Scripts em st.markdown nao executam;
     por isso o ajuste roda dentro de um componente. O contêiner dele e escondido para
     nao deixar espaco vazio (o script continua executando em iframe oculto)."""
-    st.iframe(_SCRIPT_IDIOMA, height=0)
+    st.iframe(_SCRIPT_IDIOMA, height=1)
