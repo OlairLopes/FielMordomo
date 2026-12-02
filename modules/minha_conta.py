@@ -207,7 +207,7 @@ def _render_secao_acesso_restrito(slug, op_membros, df_membros, config):
 
     st.divider()
     st.markdown(f"### {config['titulo']}")
-    st.caption(config["descrição"])
+    st.caption(config["descricao"])
 
     try:
         registros = config["listar"](slug)
