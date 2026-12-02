@@ -42,12 +42,16 @@ MODULOS_LIBERAVEIS = {
     "lancamentos": "Lancamentos",
     "relatorios": "Relatorios",
     "dashboard": "Dashboard",
+    "geo_frequencia": "Monitoramento Geo",
     "ebd": "Escola Biblica",
+    "gfc": "Grupos Familiares",
     "orhafe": "Circulo de Oracao",
     "obreiros": "Reuniao de Obreiros",
     "eventos": "Agenda",
     "visitantes": "Visitantes",
     "pedidos_oracao": "Pedidos de Oracao",
+    "contribuicoes": "Contribuicoes",
+    "documentos": "Documentos",
     "aniversariantes": "Aniversarios",
 }
 SITUACOES_ACESSO = ["Ativo", "Inativo", "Bloqueado"]
