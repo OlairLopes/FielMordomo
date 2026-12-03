@@ -13,6 +13,7 @@ import threading
 import time
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Path, Query
+from pydantic import BaseModel, Field
 
 from api.chaves import verificar_chave
 from api.envio import obter_remetente
@@ -76,6 +77,7 @@ def _exige(*escopos):
 
 autenticar_leitura = _exige("leitura", "aniversarios")
 autenticar_aniversarios = _exige("aniversarios")
+autenticar_biometria = _exige("biometria")
 
 
 def _data_referencia(dia: str) -> datetime.date:
@@ -122,6 +124,77 @@ def _destinatarios(slug: str, dia: datetime.date):
         texto = montar_mensagem_aniversario(nome, nome_igreja, str(r.get("sexo", "") or ""), assinatura)
         prontos.append({"id_cadastro": id_c, "nome": nome, "telefone": telefone, "mensagem": texto})
     return prontos, ignorados
+
+
+class PresencaFacial(BaseModel):
+    id_cadastro: int = Field(..., ge=1)
+    id_evento: int = Field(..., ge=1)
+
+
+@app.get("/v1/igrejas/{slug}/biometria/consentimentos-ativos", tags=["biometria"])
+def biometria_consentimentos_ativos(
+    slug: str = Path(..., min_length=1, max_length=40),
+    slug_autenticado: str = Depends(autenticar_biometria),
+):
+    """Ids dos membros com consentimento vigente. O agente apaga os vetores dos demais."""
+    return {"ids": repo.listar_consentimentos_ativos(slug_autenticado)}
+
+
+@app.get("/v1/igrejas/{slug}/biometria/eventos-em-andamento", tags=["biometria"])
+def biometria_eventos_em_andamento(
+    slug: str = Path(..., min_length=1, max_length=40),
+    slug_autenticado: str = Depends(autenticar_biometria),
+):
+    """Eventos ativos com captura habilitada e dentro da janela de check-in agora."""
+    from modules.geo_frequencia import _ler_config_evento, _resultado_reconhecimento_facial
+
+    eventos = repo.listar_geo_eventos(slug_autenticado, incluir_inativos=False)
+    abertos = []
+    for _, ev in eventos.iterrows():
+        dados = ev.to_dict()
+        config = _ler_config_evento(slug_autenticado, dados.get("id_evento"))
+        presente, status, _ = _resultado_reconhecimento_facial(dados, config)
+        if presente:
+            abertos.append({
+                "id_evento": int(dados["id_evento"]),
+                "nome": str(dados.get("nome", "") or ""),
+                "status": status,
+            })
+    return {"eventos": abertos}
+
+
+@app.post("/v1/igrejas/{slug}/biometria/presencas", tags=["biometria"], status_code=201)
+def biometria_registrar_presenca(
+    corpo: PresencaFacial,
+    slug: str = Path(..., min_length=1, max_length=40),
+    slug_autenticado: str = Depends(autenticar_biometria),
+):
+    """Registra presenca reconhecida pelo agente. Exige consentimento vigente e evento aberto."""
+    from modules.geo_frequencia import _ler_config_evento, _resultado_reconhecimento_facial
+
+    if corpo.id_cadastro not in repo.listar_consentimentos_ativos(slug_autenticado):
+        raise HTTPException(status_code=403, detail="Membro sem consentimento biometrico vigente.")
+
+    evento = repo.obter_geo_evento(slug_autenticado, corpo.id_evento)
+    if not evento:
+        raise HTTPException(status_code=404, detail="Evento nao encontrado.")
+    config = _ler_config_evento(slug_autenticado, corpo.id_evento)
+    presente, status, _ = _resultado_reconhecimento_facial(evento, config)
+    if not presente:
+        raise HTTPException(status_code=409, detail=status)
+
+    repo.registrar_geo_presenca(
+        slug=slug_autenticado,
+        id_evento=corpo.id_evento,
+        id_cadastro=corpo.id_cadastro,
+        latitude=float(evento.get("latitude", 0) or 0),
+        longitude=float(evento.get("longitude", 0) or 0),
+        distancia_m=0.0,
+        dentro_raio=True,
+        presente=True,
+        status=status,
+    )
+    return {"ok": True, "status": status}
 
 
 @app.get("/v1/saude", tags=["sistema"])

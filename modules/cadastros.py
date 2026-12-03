@@ -18,7 +18,6 @@ from data.repository import (
     listar_pre_cadastros_membros, obter_logo_igreja,
     consentimento_ativo, registrar_consentimento, revogar_consentimento,
     TEXTO_TERMO_BIOMETRIA, VERSAO_TERMO_BIOMETRIA,
-    salvar_template_facial, tem_template_facial,
 )
 from utils.helpers import confirmar_exclusao, slug_da_sessao, solicitar_autorizacao
 from utils.planos import obter_plano, pode_cadastrar_membro, proximo_plano
@@ -698,34 +697,6 @@ def modal_excluir_cadastro(slug, sel):
 # navegacao "registro anterior/proximo", estilo ficha de cadastro.
 # ═══════════════════════════════════════════════════════════════════════
 
-def _renderizar_cadastro_rosto(slug, id_cadastro):
-    """Captura da foto e gravacao do vetor facial. So roda com consentimento ativo."""
-    from utils.reconhecimento_facial_modelo import decodificar_imagem, extrair_vetor
-
-    chave = f"bio_{slug}_{id_cadastro}"
-    if tem_template_facial(slug, id_cadastro):
-        st.caption("Rosto cadastrado. Tire outra foto para substituir.")
-    foto = st.camera_input("Foto do rosto (uma pessoa, bem iluminada)", key=f"{chave}_camera")
-    if st.button("Cadastrar rosto", disabled=foto is None, key=f"{chave}_cadastrar"):
-        try:
-            with st.spinner("Processando a foto..."):
-                vetor = extrair_vetor(decodificar_imagem(foto.getvalue()))
-        except Exception:
-            logging.getLogger(__name__).exception("Falha ao processar a foto do rosto.")
-            st.error("Não foi possível processar a foto. Tente novamente.")
-            return
-        if vetor is None:
-            st.error("Não foi encontrado exatamente um rosto na foto. Tire outra.")
-            return
-        try:
-            salvar_template_facial(slug, id_cadastro, vetor)
-        except ValueError as ex:
-            st.error(str(ex))
-        else:
-            st.toast("Rosto cadastrado.")
-            st.rerun()
-
-
 def _renderizar_biometria_membro(slug, id_cadastro, somente_leitura):
     """Aba de consentimento para reconhecimento facial na entrada (etapa 1).
     Registra o aceite do termo; nenhum dado facial e coletado aqui."""
@@ -747,10 +718,13 @@ def _renderizar_biometria_membro(slug, id_cadastro, somente_leitura):
         return
 
     if ativo:
-        _renderizar_cadastro_rosto(slug, id_cadastro)
+        st.caption(
+            "O rosto é cadastrado pelo agente instalado no computador da entrada "
+            "(`python -m agente_facial cadastrar`). A nuvem não guarda foto nem vetor facial."
+        )
         if st.button("Revogar consentimento", key=f"bio_revogar_{slug}_{id_cadastro}"):
             revogar_consentimento(slug, id_cadastro)
-            st.toast("Consentimento revogado. O rosto cadastrado foi apagado.")
+            st.toast("Consentimento revogado. O rosto será apagado do computador da entrada na próxima sincronização.")
             st.rerun()
         return
 

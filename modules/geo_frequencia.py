@@ -44,7 +44,6 @@ from data.repository import (
     obter_geo_evento,
     registrar_geo_presenca,
     listar_geo_presencas,
-    listar_templates_faciais,
     _tenant_db,
 )
 from utils.helpers import gerar_csv, slug_da_sessao, solicitar_autorizacao
@@ -1628,8 +1627,8 @@ def _selecionar_evento(slug, apenas_ativos=False, apenas_habilitados=False, key=
 def _resultado_reconhecimento_facial(evento, config_temporal=None):
     """Regra de presenca pela camera da entrada (reconhecimento facial).
 
-    A camera fica no local do evento, entao a localizacao e comprovada pela
-    propria entrada: nao ha checagem de raio. Continuam valendo o evento
+    Usada pela API do agente da entrada (ver api/main.py). A camera fica no local
+    do evento, entao a localizacao e comprovada pela propria entrada: nao ha raio. Continuam valendo o evento
     estar ativo, a captura estar habilitada e a janela de horario.
 
     Retorna (presente, status, atrasado).
@@ -1651,78 +1650,6 @@ def _resultado_reconhecimento_facial(evento, config_temporal=None):
     else:
         status = "Presente por reconhecimento facial"
     return presente, status, atrasado
-
-
-def _render_checkin_facial(slug, evento, config_temporal):
-    """Aba de check-in pela camera da entrada. Sempre pede confirmacao antes de gravar."""
-    from utils.reconhecimento_facial_modelo import decodificar_imagem, extrair_vetor
-    from utils.reconhecimento_facial import identificar_membro
-
-    st.caption(
-        "Na entrada, o membro olha para a câmera. O sistema reconhece o rosto "
-        "apenas de quem deu consentimento e cadastrou o rosto."
-    )
-    presente, status, _ = _resultado_reconhecimento_facial(evento, config_temporal)
-    if not presente:
-        st.warning(f"Check-in facial indisponível: {status}")
-
-    chave = f"fac_{evento['id_evento']}"
-    foto = st.camera_input("Câmera da entrada", key=f"{chave}_camera")
-    if foto is None:
-        return
-
-    templates = listar_templates_faciais(slug)
-    if not templates:
-        st.info("Nenhum rosto cadastrado ainda. Cadastre na aba Biometria da ficha do membro.")
-        return
-
-    try:
-        with st.spinner("Reconhecendo..."):
-            vetor = extrair_vetor(decodificar_imagem(foto.getvalue()))
-    except Exception:
-        logging.getLogger(__name__).exception("Falha no reconhecimento facial.")
-        st.error("Não foi possível processar a foto. Tente novamente.")
-        return
-    if vetor is None:
-        st.error("Não foi encontrado exatamente um rosto. Tente novamente.")
-        return
-
-    id_cadastro = identificar_membro(vetor, templates)
-    if id_cadastro is None:
-        st.error("Rosto não reconhecido. Use o check-in por QR code ou WhatsApp.")
-        return
-
-    membros = _membros_ativos(slug)
-    linha = membros[membros["id_cadastro"].astype(int) == int(id_cadastro)] if not membros.empty else membros
-    if linha.empty:
-        st.error("Membro reconhecido, mas inativo no cadastro. Confira a ficha.")
-        return
-    nome = str(linha.iloc[0]["nome"])
-    st.success(f"Reconhecido: **{nome}**")
-
-    if st.button(
-        f"✅ Confirmar presença de {nome}",
-        type="primary",
-        use_container_width=True,
-        disabled=not presente,
-        key=f"{chave}_confirmar_{id_cadastro}",
-    ):
-        try:
-            registrar_geo_presenca(
-                slug=slug,
-                id_evento=evento["id_evento"],
-                id_cadastro=int(id_cadastro),
-                latitude=float(evento.get("latitude", 0) or 0),
-                longitude=float(evento.get("longitude", 0) or 0),
-                distancia_m=0.0,
-                dentro_raio=True,
-                presente=presente,
-                status=status,
-            )
-        except ValueError as ex:
-            st.error(str(ex))
-        else:
-            st.toast(f"Presença de {nome} registrada.")
 
 
 def _render_checkin(slug):
@@ -1776,9 +1703,7 @@ def _render_checkin(slug):
 
     coord_global = _ler_localizacao_capturada()
 
-    tab_ind, tab_massa, tab_facial = st.tabs(["👤 Individual", "👥 Em massa", "🙂 Reconhecimento facial"])
-    with tab_facial:
-        _render_checkin_facial(slug, evento, config_temporal)
+    tab_ind, tab_massa = st.tabs(["👤 Individual", "👥 Em massa"])
 
     # ─── INDIVIDUAL ─────────────────────────────────────────────────
     with tab_ind:

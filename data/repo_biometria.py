@@ -1,7 +1,8 @@
-"""Dominio: biometria facial — termo de consentimento (etapa 1).
+"""Dominio: biometria facial — termo de consentimento.
 
-Guarda o aceite de cada membro ao uso de reconhecimento facial na porta.
-Nenhum dado biometrico e armazenado aqui: apenas o registro do consentimento.
+Guarda o aceite de cada membro ao uso de reconhecimento facial na entrada.
+Nenhum dado biometrico e armazenado aqui: os vetores ficam no computador da
+entrada (agente_facial). A nuvem guarda apenas o registro do consentimento.
 """
 import datetime
 import json
@@ -36,18 +37,6 @@ def _garantir_tabela_consentimentos_biometricos(conn):
         );
         CREATE INDEX IF NOT EXISTS idx_consentimentos_biometricos_cadastro
             ON consentimentos_biometricos(id_cadastro, revogado_em);
-    """)
-
-
-def _garantir_tabela_templates_faciais(conn):
-    # Vetor numerico (lista de floats em JSON) gerado a partir da foto na
-    # cadastragem. Nao se guarda a imagem. Um membro tem no maximo um vetor.
-    conn.executescript("""
-        CREATE TABLE IF NOT EXISTS templates_faciais (
-            id_cadastro  INTEGER PRIMARY KEY REFERENCES cadastros(id_cadastro) ON DELETE CASCADE,
-            vetor_json   TEXT NOT NULL,
-            criado_em    TEXT NOT NULL
-        );
     """)
 
 
@@ -95,84 +84,31 @@ def registrar_consentimento(slug, id_cadastro, registrado_por=""):
 
 
 def revogar_consentimento(slug, id_cadastro):
-    """Revoga o aceite vigente e apaga o vetor facial do membro.
-    Retorna True se havia aceite ativo."""
+    """Revoga o aceite vigente. Retorna True se havia aceite ativo.
+
+    O vetor facial nao fica na nuvem: o agente da entrada apaga o seu ao sincronizar.
+    """
     db = _abrir_tenant(slug)
     agora = datetime.datetime.now().isoformat(timespec="seconds")
     with _conn(db) as conn:
         _garantir_tabela_consentimentos_biometricos(conn)
-        _garantir_tabela_templates_faciais(conn)
         cur = conn.execute(
             """UPDATE consentimentos_biometricos SET revogado_em=?
                WHERE id_cadastro=? AND revogado_em IS NULL""",
             (agora, int(id_cadastro)),
         )
         revogado = cur.rowcount > 0
-        # Sem consentimento vigente, o dado facial nao pode continuar guardado.
-        conn.execute("DELETE FROM templates_faciais WHERE id_cadastro=?", (int(id_cadastro),))
     if revogado:
         LOGGER.info("Consentimento biometrico revogado (cadastro %s).", id_cadastro)
     return revogado
 
 
-def salvar_template_facial(slug, id_cadastro, vetor):
-    """Guarda o vetor facial do membro. Exige consentimento ativo.
-
-    `vetor` e uma sequencia de numeros (saida do modelo de reconhecimento).
-    Substitui um vetor anterior do mesmo membro.
-    """
-    if not vetor or not all(isinstance(x, (int, float)) for x in vetor):
-        raise ValueError("Vetor facial invalido.")
-    db = _abrir_tenant(slug)
-    agora = datetime.datetime.now().isoformat(timespec="seconds")
-    with _conn(db) as conn:
-        _garantir_tabela_consentimentos_biometricos(conn)
-        _garantir_tabela_templates_faciais(conn)
-        ativo = conn.execute(
-            """SELECT 1 FROM consentimentos_biometricos
-               WHERE id_cadastro=? AND revogado_em IS NULL LIMIT 1""",
-            (int(id_cadastro),),
-        ).fetchone()
-        if not ativo:
-            raise ValueError("Sem consentimento ativo: o rosto nao pode ser cadastrado.")
-        conn.execute(
-            """INSERT INTO templates_faciais (id_cadastro, vetor_json, criado_em)
-               VALUES (?, ?, ?)
-               ON CONFLICT(id_cadastro) DO UPDATE SET
-                   vetor_json=excluded.vetor_json, criado_em=excluded.criado_em""",
-            (int(id_cadastro), json.dumps([float(x) for x in vetor]), agora),
-        )
-
-
-def listar_templates_faciais(slug):
-    """Retorna {id_cadastro: vetor} apenas dos membros com consentimento ativo."""
+def listar_consentimentos_ativos(slug):
+    """Ids dos membros com consentimento vigente (nao revogado). Nao traz dado biometrico."""
     db = _abrir_tenant(slug)
     with _conn(db) as conn:
         _garantir_tabela_consentimentos_biometricos(conn)
-        _garantir_tabela_templates_faciais(conn)
         rows = conn.execute(
-            """SELECT t.id_cadastro, t.vetor_json
-               FROM templates_faciais t
-               WHERE EXISTS (
-                   SELECT 1 FROM consentimentos_biometricos c
-                   WHERE c.id_cadastro = t.id_cadastro AND c.revogado_em IS NULL
-               )"""
+            "SELECT DISTINCT id_cadastro FROM consentimentos_biometricos WHERE revogado_em IS NULL"
         ).fetchall()
-    return {int(r["id_cadastro"]): json.loads(r["vetor_json"]) for r in rows}
-
-
-def tem_template_facial(slug, id_cadastro):
-    """True se o membro ja tem rosto cadastrado (com consentimento vigente)."""
-    db = _abrir_tenant(slug)
-    with _conn(db) as conn:
-        _garantir_tabela_consentimentos_biometricos(conn)
-        _garantir_tabela_templates_faciais(conn)
-        row = conn.execute(
-            """SELECT 1 FROM templates_faciais t
-               WHERE t.id_cadastro=? AND EXISTS (
-                   SELECT 1 FROM consentimentos_biometricos c
-                   WHERE c.id_cadastro = t.id_cadastro AND c.revogado_em IS NULL
-               ) LIMIT 1""",
-            (int(id_cadastro),),
-        ).fetchone()
-    return row is not None
+    return sorted(int(r["id_cadastro"]) for r in rows)

@@ -6,6 +6,8 @@ Formato: fm_<slug>.<segredo>. O segredo nunca fica em texto: so o hash PBKDF2
 Escopos:
   leitura       -> membros e aniversariantes (sem telefone)
   aniversarios  -> leitura + telefones dos aniversariantes e envio de mensagens
+  biometria     -> agente de reconhecimento facial da entrada: consentimentos vigentes,
+                   eventos em andamento e registro de presenca. Sem dado biometrico.
 """
 import secrets
 import sys
@@ -16,6 +18,7 @@ PREFIXO = "fm_"
 ESCOPOS = {
     "leitura": "api_chave_hash",
     "aniversarios": "api_chave_aniversarios_hash",
+    "biometria": "api_chave_biometria_hash",
 }
 
 

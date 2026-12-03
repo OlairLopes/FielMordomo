@@ -95,21 +95,33 @@ def _reduzir(imagem_bgr, lado_maximo=640):
     return cv2.resize(imagem_bgr, None, fx=escala, fy=escala, interpolation=cv2.INTER_AREA)
 
 
-def extrair_vetor(imagem_bgr):
-    """Retorna o vetor facial (lista de floats) de uma imagem com exatamente um rosto.
+def extrair_vetores(imagem_bgr):
+    """Retorna um vetor facial para cada rosto detectado na imagem (pode ser lista vazia).
 
-    Retorna None quando nao ha rosto ou ha mais de um (a captura deve ser refeita).
+    Usado pelo agente da entrada, onde pode haver mais de uma pessoa no frame.
     """
     if imagem_bgr is None:
-        return None
+        return []
     imagem_bgr = _reduzir(imagem_bgr)
     altura, largura = imagem_bgr.shape[:2]
     detector = _detector()
     detector.setInputSize((largura, altura))
     _, rostos = detector.detect(imagem_bgr)
-    if rostos is None or len(rostos) != 1:
-        return None
+    if rostos is None or len(rostos) == 0:
+        return []
     reconhecedor = _reconhecedor()
-    alinhado = reconhecedor.alignCrop(imagem_bgr, rostos[0])
-    caracteristicas = reconhecedor.feature(alinhado)
-    return [float(x) for x in caracteristicas.flatten()]
+    vetores = []
+    for rosto in rostos:
+        alinhado = reconhecedor.alignCrop(imagem_bgr, rosto)
+        caracteristicas = reconhecedor.feature(alinhado)
+        vetores.append([float(x) for x in caracteristicas.flatten()])
+    return vetores
+
+
+def extrair_vetor(imagem_bgr):
+    """Retorna o vetor facial de uma imagem com exatamente um rosto.
+
+    Retorna None quando nao ha rosto ou ha mais de um (a captura deve ser refeita).
+    """
+    vetores = extrair_vetores(imagem_bgr)
+    return vetores[0] if len(vetores) == 1 else None
