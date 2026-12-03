@@ -710,11 +710,12 @@ def _renderizar_biometria_membro(slug, id_cadastro, somente_leitura):
     else:
         st.info("Sem consentimento ativo.")
 
-    if somente_leitura:
-        return
-
-    with st.expander("Ver termo de consentimento", expanded=not ativo):
+    with st.expander("Ver termo de consentimento", expanded=not ativo and not somente_leitura):
         st.markdown(TEXTO_TERMO_BIOMETRIA)
+
+    if somente_leitura:
+        st.caption("Para registrar ou revogar o consentimento, clique em editar.")
+        return
 
     if ativo:
         if st.button("Revogar consentimento", key=f"bio_revogar_{slug}_{id_cadastro}"):
