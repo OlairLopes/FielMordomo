@@ -3,6 +3,7 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
+RUN python -c "from utils.reconhecimento_facial_modelo import garantir_modelos; garantir_modelos()" || echo "aviso: modelos faciais serao baixados na primeira utilizacao"
 RUN mkdir -p /data/tenants /data/backups \
     && useradd --create-home --uid 1000 app \
     && chown -R app:app /app /data

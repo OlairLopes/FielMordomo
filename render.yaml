@@ -5,7 +5,7 @@ services:
     plan: starter
     region: oregon
     branch: main
-    buildCommand: python -m pip install --upgrade pip && pip install -r requirements.txt
+    buildCommand: python -m pip install --upgrade pip && pip install -r requirements.txt && (python -c "from utils.reconhecimento_facial_modelo import garantir_modelos; garantir_modelos()" || echo "aviso: modelos faciais serao baixados na primeira utilizacao")
     startCommand: mkdir -p .streamlit && cp /etc/secrets/secrets.toml .streamlit/secrets.toml && streamlit run app.py --server.port=10000 --server.address=0.0.0.0 --server.headless=true --server.enableCORS=false --server.enableXsrfProtection=false --browser.gatherUsageStats=false
     envVars:
       - key: PYTHON_VERSION
