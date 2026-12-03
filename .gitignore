@@ -28,3 +28,8 @@ Thumbs.db
 .vscode/
 # Backup antigo de acentuacao (somente local, nao versionar)
 _backup_acentuacao/
+
+# Modelos ONNX de reconhecimento facial (baixados na primeira utilizacao)
+modelos_faciais/
+agente_facial/config.json
+agente_facial/vetores.db
