@@ -16,6 +16,8 @@ from data.repository import (
     excluir_cadastro, cadastro_em_uso, cpf_existe, LimiteMembrosExcedido,
     aprovar_pre_cadastro_membro, atualizar_status_pre_cadastro,
     listar_pre_cadastros_membros, obter_logo_igreja,
+    consentimento_ativo, registrar_consentimento, revogar_consentimento,
+    TEXTO_TERMO_BIOMETRIA, VERSAO_TERMO_BIOMETRIA,
 )
 from utils.helpers import confirmar_exclusao, slug_da_sessao, solicitar_autorizacao
 from utils.planos import obter_plano, pode_cadastrar_membro, proximo_plano
@@ -695,6 +697,60 @@ def modal_excluir_cadastro(slug, sel):
 # navegacao "registro anterior/proximo", estilo ficha de cadastro.
 # ═══════════════════════════════════════════════════════════════════════
 
+def _renderizar_biometria_membro(slug, id_cadastro, somente_leitura):
+    """Aba de consentimento para reconhecimento facial na entrada (etapa 1).
+    Registra o aceite do termo; nenhum dado facial e coletado aqui."""
+    st.caption(
+        "Consentimento para reconhecimento facial na entrada da igreja. "
+        "Sem este consentimento, a presença é registrada por QR code ou WhatsApp."
+    )
+    ativo = consentimento_ativo(slug, id_cadastro)
+    if ativo:
+        st.success("Consentimento ativo.")
+    else:
+        st.info("Sem consentimento ativo.")
+
+    if somente_leitura:
+        return
+
+    with st.expander("Ver termo de consentimento", expanded=not ativo):
+        st.markdown(TEXTO_TERMO_BIOMETRIA)
+
+    if ativo:
+        if st.button("Revogar consentimento", key=f"bio_revogar_{slug}_{id_cadastro}"):
+            revogar_consentimento(slug, id_cadastro)
+            st.toast("Consentimento revogado.")
+            st.rerun()
+        return
+
+    provisorio = VERSAO_TERMO_BIOMETRIA.startswith("rascunho")
+    if provisorio:
+        st.warning(
+            "O termo ainda é provisório e aguarda revisão jurídica. "
+            "O registro de consentimento fica desabilitado até a versão aprovada."
+        )
+    confirmou = st.checkbox(
+        "Confirmo que o membro leu o termo e aceitou",
+        key=f"bio_confirma_{slug}_{id_cadastro}",
+        disabled=provisorio,
+    )
+    if st.button(
+        "Registrar consentimento",
+        type="primary",
+        disabled=provisorio or not confirmou,
+        key=f"bio_registrar_{slug}_{id_cadastro}",
+    ):
+        igreja = st.session_state.get("igreja", {})
+        responsavel = igreja.get("nome", "") if isinstance(igreja, dict) else ""
+        try:
+            registrar_consentimento(slug, id_cadastro, registrado_por=responsavel)
+        except ValueError as ex:
+            st.error(str(ex))
+        else:
+            st.toast("Consentimento registrado.")
+            st.rerun()
+
+
 def _ficha_cadastro(slug, plano, p_info, congregacao_fixa, bloqueado, limite, registro, modo):
     """Renderiza o formulario da ficha (novo, editando `registro`, ou
     somente consulta quando modo == 'navegar')."""
@@ -713,10 +769,12 @@ def _ficha_cadastro(slug, plano, p_info, congregacao_fixa, bloqueado, limite, re
     rotulos_tabs = ["📋 Dados principais", "📞 Contato", "🏠 Endereço"]
     if tipo_atual == "Membro":
         rotulos_tabs.append("🕰️ Histórico")
-        tab_dados, tab_contato, tab_endereco, tab_historico = st.tabs(rotulos_tabs)
+        rotulos_tabs.append("🔐 Biometria")
+        tab_dados, tab_contato, tab_endereco, tab_historico, tab_biometria = st.tabs(rotulos_tabs)
     else:
         tab_dados, tab_contato, tab_endereco = st.tabs(rotulos_tabs)
         tab_historico = None
+        tab_biometria = None
 
     with tab_dados:
         col_tipo, col_nome, col_doc = st.columns([1, 2, 1.3])
@@ -880,6 +938,13 @@ def _ficha_cadastro(slug, plano, p_info, congregacao_fixa, bloqueado, limite, re
                 st.info("Salve o cadastro primeiro para registrar o histórico do membro.")
             else:
                 _renderizar_historico_membro(slug, id_atual, congregacao_fixa)
+
+    if tab_biometria is not None:
+        with tab_biometria:
+            if novo or id_atual is None:
+                st.info("Salve o cadastro primeiro para registrar o consentimento do membro.")
+            else:
+                _renderizar_biometria_membro(slug, id_atual, somente_leitura)
 
     if somente_leitura:
         return

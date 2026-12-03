@@ -10,6 +10,17 @@ from data.repo_base import LOGGER, _conn, _tenant_db, _validar_slug, inicializar
 # para que o aceite antigo nao valha para o novo termo.
 VERSAO_TERMO_BIOMETRIA = "rascunho-1"
 
+# Texto provisorio. Enquanto a versao comecar com "rascunho", o sistema
+# nao permite registrar consentimentos (ver modules/cadastros.py).
+TEXTO_TERMO_BIOMETRIA = (
+    "Autorizo a igreja a utilizar reconhecimento facial, por câmera instalada "
+    "na entrada, para registrar minha presença nos eventos. Os dados faciais "
+    "serão usados somente para essa finalidade, ficarão armazenados apenas no "
+    "computador da igreja e poderão ser excluídos a qualquer momento, mediante "
+    "revogação deste consentimento. Entendo que posso registrar minha presença "
+    "por outros meios, como QR code ou WhatsApp, sem nenhum prejuízo."
+)
+
 
 def _garantir_tabela_consentimentos_biometricos(conn):
     conn.executescript("""
