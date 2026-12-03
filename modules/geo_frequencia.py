@@ -44,6 +44,7 @@ from data.repository import (
     obter_geo_evento,
     registrar_geo_presenca,
     listar_geo_presencas,
+    listar_templates_faciais,
     _tenant_db,
 )
 from utils.helpers import gerar_csv, slug_da_sessao, solicitar_autorizacao
@@ -343,6 +344,13 @@ def _calcular_status_temporal_evento(evento, config_temporal=None):
     except (ValueError, TypeError):
         logging.debug("geo_frequencia._calcular_status_temporal_evento: valor invalido ignorado")
         return "sem_horario", "Erro ao calcular tempo"
+
+
+def _flag_ativo(registro):
+    """Le o campo 'ativo' do evento. 0 significa inativo; so None assume ativo.
+    (Antes, `valor or 1` transformava 0 em 1.)"""
+    valor = registro.get("ativo")
+    return True if valor is None else bool(int(valor))
 
 
 def _esta_dentro_janela_checkin(evento, config_temporal=None):
@@ -1008,7 +1016,7 @@ def _rotulo_evento(row, horarios=None):
             pass
 
     status = "habilitado" if int(row.get("captura_habilitada", 0) or 0) else "desabilitado"
-    ativo = "" if int(row.get("ativo", 1) or 1) else " - INATIVO"
+    ativo = "" if _flag_ativo(row) else " - INATIVO"
     return f'{int(row["id_evento"])} - {data_txt}{hora_txt} - {row["nome"]} ({status}){ativo}'
 
 
@@ -1069,7 +1077,7 @@ def _calcular_resultado_presenca(evento, lat, lon, config_temporal=None):
     raio = float(evento.get("raio_metros", DEFAULT_RAIO_METROS) or DEFAULT_RAIO_METROS)
     dentro = dist <= raio
     habilitado = bool(int(evento.get("captura_habilitada", 0) or 0))
-    ativo = bool(int(evento.get("ativo", 1) or 1))
+    ativo = bool(_flag_ativo(evento))
 
     # Verifica janela e atraso usando config temporal
     dentro_janela, motivo_janela = _esta_dentro_janela_checkin(evento, config_temporal)
@@ -1393,7 +1401,7 @@ def _render_eventos(slug):
         with c7:
             ativo = st.checkbox(
                 "Evento ativo",
-                value=bool(int(evento_atual.get("ativo", 1) or 1)),
+                value=bool(_flag_ativo(evento_atual)),
             )
 
         mensagem_p = st.text_area(
@@ -1617,6 +1625,106 @@ def _selecionar_evento(slug, apenas_ativos=False, apenas_habilitados=False, key=
 # Aba 2: Check-in
 # ═══════════════════════════════════════════════════════════════════════
 
+def _resultado_reconhecimento_facial(evento, config_temporal=None):
+    """Regra de presenca pela camera da entrada (reconhecimento facial).
+
+    A camera fica no local do evento, entao a localizacao e comprovada pela
+    propria entrada: nao ha checagem de raio. Continuam valendo o evento
+    estar ativo, a captura estar habilitada e a janela de horario.
+
+    Retorna (presente, status, atrasado).
+    """
+    habilitado = bool(int(evento.get("captura_habilitada", 0) or 0))
+    ativo = bool(_flag_ativo(evento))
+    dentro_janela, motivo_janela = _esta_dentro_janela_checkin(evento, config_temporal)
+    atrasado = _esta_atrasado(evento, config_temporal)
+
+    presente = ativo and habilitado and dentro_janela
+    if not ativo:
+        status = "Evento inativo"
+    elif not habilitado:
+        status = "Captura desabilitada"
+    elif not dentro_janela:
+        status = f"Fora do horario: {motivo_janela}"
+    elif atrasado:
+        status = "Presente por reconhecimento facial (chegou atrasado)"
+    else:
+        status = "Presente por reconhecimento facial"
+    return presente, status, atrasado
+
+
+def _render_checkin_facial(slug, evento, config_temporal):
+    """Aba de check-in pela camera da entrada. Sempre pede confirmacao antes de gravar."""
+    from utils.reconhecimento_facial_modelo import decodificar_imagem, extrair_vetor
+    from utils.reconhecimento_facial import identificar_membro
+
+    st.caption(
+        "Na entrada, o membro olha para a câmera. O sistema reconhece o rosto "
+        "apenas de quem deu consentimento e cadastrou o rosto."
+    )
+    presente, status, _ = _resultado_reconhecimento_facial(evento, config_temporal)
+    if not presente:
+        st.warning(f"Check-in facial indisponível: {status}")
+
+    chave = f"fac_{evento['id_evento']}"
+    foto = st.camera_input("Câmera da entrada", key=f"{chave}_camera")
+    if foto is None:
+        return
+
+    templates = listar_templates_faciais(slug)
+    if not templates:
+        st.info("Nenhum rosto cadastrado ainda. Cadastre na aba Biometria da ficha do membro.")
+        return
+
+    try:
+        with st.spinner("Reconhecendo..."):
+            vetor = extrair_vetor(decodificar_imagem(foto.getvalue()))
+    except Exception:
+        logging.getLogger(__name__).exception("Falha no reconhecimento facial.")
+        st.error("Não foi possível processar a foto. Tente novamente.")
+        return
+    if vetor is None:
+        st.error("Não foi encontrado exatamente um rosto. Tente novamente.")
+        return
+
+    id_cadastro = identificar_membro(vetor, templates)
+    if id_cadastro is None:
+        st.error("Rosto não reconhecido. Use o check-in por QR code ou WhatsApp.")
+        return
+
+    membros = _membros_ativos(slug)
+    linha = membros[membros["id_cadastro"].astype(int) == int(id_cadastro)] if not membros.empty else membros
+    if linha.empty:
+        st.error("Membro reconhecido, mas inativo no cadastro. Confira a ficha.")
+        return
+    nome = str(linha.iloc[0]["nome"])
+    st.success(f"Reconhecido: **{nome}**")
+
+    if st.button(
+        f"✅ Confirmar presença de {nome}",
+        type="primary",
+        use_container_width=True,
+        disabled=not presente,
+        key=f"{chave}_confirmar_{id_cadastro}",
+    ):
+        try:
+            registrar_geo_presenca(
+                slug=slug,
+                id_evento=evento["id_evento"],
+                id_cadastro=int(id_cadastro),
+                latitude=float(evento.get("latitude", 0) or 0),
+                longitude=float(evento.get("longitude", 0) or 0),
+                distancia_m=0.0,
+                dentro_raio=True,
+                presente=presente,
+                status=status,
+            )
+        except ValueError as ex:
+            st.error(str(ex))
+        else:
+            st.toast(f"Presença de {nome} registrada.")
+
+
 def _render_checkin(slug):
     st.subheader("Check-in por localização")
     st.caption(
@@ -1668,7 +1776,9 @@ def _render_checkin(slug):
 
     coord_global = _ler_localizacao_capturada()
 
-    tab_ind, tab_massa = st.tabs(["👤 Individual", "👥 Em massa"])
+    tab_ind, tab_massa, tab_facial = st.tabs(["👤 Individual", "👥 Em massa", "🙂 Reconhecimento facial"])
+    with tab_facial:
+        _render_checkin_facial(slug, evento, config_temporal)
 
     # ─── INDIVIDUAL ─────────────────────────────────────────────────
     with tab_ind:
@@ -1903,7 +2013,7 @@ def _render_checkin(slug):
             key=f"btn_reg_massa_{evento['id_evento']}",
         ):
             habilitado = bool(int(evento.get("captura_habilitada", 0) or 0))
-            ativo = bool(int(evento.get("ativo", 1) or 1))
+            ativo = bool(_flag_ativo(evento))
             presente = bool(dentro_massa and habilitado and ativo and dentro_janela)
 
             if not ativo:
