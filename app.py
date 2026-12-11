@@ -460,7 +460,7 @@ def _icone_menu(chave):
 
 def _botao_inicio_sidebar(key, pagina_destino):
     if st.button(
-        "Início",
+        "Inicio",
         key=key,
         icon=_icone_menu(pagina_destino),
         use_container_width=True,
