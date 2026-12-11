@@ -492,7 +492,7 @@ def _ir_para_pagina(chave):
 
 def _botao_inicio_sidebar(key, pagina_destino):
     st.button(
-        "Inicio",
+        "Início",
         key=key,
         icon=_icone_menu(pagina_destino),
         use_container_width=True,
@@ -712,7 +712,7 @@ def _sidebar_igreja(pagina_atual, igreja, paginas=None):
 
         # Botao "Inicio" destacado no topo
         st.button(
-            _rotulo_menu("home", "Inicio"),
+            _rotulo_menu("home", "Início"),
             key="sb_inicio_igreja",
             icon=_icone_menu("home"),
             use_container_width=True,
