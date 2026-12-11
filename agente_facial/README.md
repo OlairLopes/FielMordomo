@@ -20,7 +20,7 @@ Roda no computador da entrada, na mesma rede da câmera Intelbras iM7+ 3MP.
 
 ## 2. Câmera
 
-Confirme no manual da iM7+ 3MP o endereço do stream RTSP (formato, porta, usuário e senha) e se o RTSP está habilitado no aplicativo Mibo. Teste antes de tudo.
+Confirme no manual da iM7+ 3MP o endereço do stream RTSP (formato, porta, usuário e senha) e se o RTSP está habilitado no aplicativo Mibo. Teste antes de tudo. O formato usado pelas Mibo está em "Operação em produção", abaixo.
 
 ## 3. Chave da API
 
@@ -30,7 +30,7 @@ A chave é gerada no ambiente de produção (onde fica a base da igreja), por qu
 python -m api.chaves gerar <slug-da-igreja> --escopo biometria
 ```
 
-A chave aparece uma única vez. Guarde-a com segurança.
+A chave aparece uma única vez. Guarde-a com segurança. Em produção, veja o passo a passo em "Operação em produção", abaixo.
 
 ## 4. Configuração
 
@@ -99,3 +99,67 @@ O agente analisa 1 frame por segundo (`intervalo_amostragem_s`), então até ess
 
 - A taxa de acerto e de falso positivo ainda não foi medida com muitas pessoas. Antes de usar na porta, faça um teste controlado.
 - Os vetores estão em um único computador. Um backup desse arquivo também é dado biométrico: trate como tal.
+
+## Operação em produção
+
+### Endereço da API (`api_url`)
+
+```
+"api_url": "https://fielmordomo.com.br"
+```
+
+A API roda **no mesmo serviço do sistema no Render** (`servidor.py`), no caminho `/v1`. Não existe serviço separado nem custo a mais: ela lê e grava o mesmo banco do sistema, no mesmo disco. Tudo que não começa com `/v1` continua sendo o sistema de sempre.
+
+Para conferir se está no ar, abra no navegador:
+
+```
+https://fielmordomo.com.br/v1/saude
+```
+
+Tem que aparecer `{"ok":true}`. Se aparecer a tela do sistema, a versão com a API ainda não foi publicada.
+
+### Gerar a chave do agente (escopo `biometria`)
+
+A chave precisa ser gerada **onde está o banco de produção**, ou seja, dentro do serviço no Render:
+
+1. Render > serviço `fielmordomo` > aba **Shell**. O plano atual (Starter, pago) tem Shell; o plano Free não tem Shell nem disco. Use a Shell normal do serviço (que entra na instância que está rodando, com o disco montado), e não uma "ephemeral shell", que não é a instância do disco.
+2. Rodar, trocando pelo identificador (slug) da igreja:
+   ```
+   python -m api.chaves gerar <slug-da-igreja> --escopo biometria
+   ```
+3. A chave (`fm_<slug>.<segredo>`) aparece uma única vez. Copie direto para o `config.json` do PC da entrada. Não mande por WhatsApp nem e-mail.
+4. Gerar de novo **substitui** a chave anterior: o agente com a chave antiga para de funcionar até receber a nova.
+
+Se um dia não houver Shell (por exemplo, se o serviço mudar para o plano Free), a alternativa é um botão "Gerar chave do agente facial" no painel do administrador, que mostra a chave uma vez só. Isso ainda não existe; é uma melhoria a combinar.
+
+### URL RTSP da câmera Intelbras iM7+ (Mibo)
+
+```
+rtsp://admin:CHAVE_DE_ACESSO@IP_DA_CAMERA:554/cam/realmonitor?channel=1&subtype=0
+```
+
+- `CHAVE_DE_ACESSO`: a senha da câmera (chave de acesso da etiqueta ou a definida no app Mibo).
+- `subtype=0`: stream principal (2304×1296). `subtype=1`: stream secundário, mais leve. Comece com `subtype=1` se o PC for fraco ou a rede for ruim; use `subtype=0` se os rostos estiverem pequenos demais na imagem.
+- Se a senha tiver caracteres especiais, troque por códigos de URL (`@` vira `%40`, `#` vira `%23`, `:` vira `%3A`).
+- Fixe o IP da câmera (desligue o DHCP no app Mibo ou reserve o IP no roteador). Se o IP mudar, o agente perde a câmera.
+- Teste a URL antes no VLC (Mídia > Abrir fluxo de rede) no próprio PC da entrada.
+
+### Termo de consentimento
+
+Enquanto `VERSAO_TERMO_BIOMETRIA` em `data/repo_biometria.py` começar com `rascunho`, a ficha do membro mostra o aviso de termo provisório e o botão "Registrar consentimento" fica travado. Sem consentimento, o agente não cadastra rosto nem registra presença. Não há tela para aprovar o termo: depois da revisão jurídica do texto (`TEXTO_TERMO_BIOMETRIA`, no mesmo arquivo), troque a versão para um valor que não comece com `rascunho` (ex.: `"v1-2026-12"`) e publique.
+
+### Checklist do PC da entrada
+
+- [ ] Windows ligado durante os cultos, entrando sozinho no usuário que instalou a tarefa (sem suspensão/hibernação nesse horário).
+- [ ] Na mesma rede da câmera (de preferência por cabo) e com internet.
+- [ ] Python 3.11 e Git instalados; repositório clonado; `pip install -r requirements.txt` sem erro.
+- [ ] Primeira execução com internet, para baixar os modelos faciais (~39 MB).
+- [ ] URL RTSP testada no VLC nesse PC.
+- [ ] `https://fielmordomo.com.br/v1/saude` mostra `{"ok":true}`.
+- [ ] `agente_facial\config.json` preenchido: `slug`, `api_url`, `chave` (escopo biometria), `rtsp_url`. Arquivo fora do Git e sem compartilhar.
+- [ ] Termo aprovado e consentimento registrado na ficha de cada membro (aba Biometria).
+- [ ] Rostos cadastrados (`cadastrar --id N --camera` ou `--foto`).
+- [ ] Teste no terminal (`executar`) com um evento aberto: a presença aparece em Eventos > Presentes e ausentes, com "Reconhecimento facial".
+- [ ] Tarefa do Windows instalada (`instalar_tarefa.ps1`) e conferida depois de reiniciar o PC.
+- [ ] Teste controlado com algumas pessoas (acertos, rostos não reconhecidos, falsos positivos) e ajuste de posição/zoom da câmera antes de usar na porta.
+- [ ] Backup do `agente_facial\vetores.db` combinado (é dado biométrico: guardar com o mesmo cuidado).
