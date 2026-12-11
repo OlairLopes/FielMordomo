@@ -139,6 +139,7 @@ def test_render_sobe_o_servidor_unico_no_mesmo_disco():
     assert "streamlit run servidor.py" in inicio
     assert "streamlit run app.py" not in inicio
     assert "--server.port=10000" in inicio
+    assert "python scripts/preparar_pwa.py" in inicio  # app instalável (PR #17) continua
     assert texto.count("- type: web") == 1  # um serviço só: sem custo novo, mesmo disco
     assert "mountPath: /opt/render/project/src/dados" in texto
 
@@ -146,3 +147,4 @@ def test_render_sobe_o_servidor_unico_no_mesmo_disco():
 def test_dockerfile_sobe_o_servidor_unico():
     texto = (RAIZ / "Dockerfile").read_text(encoding="utf-8")
     assert "servidor.py" in texto
+    assert "scripts/preparar_pwa.py" in texto
