@@ -326,7 +326,7 @@ def _renderizar_historico_membro(slug, id_cadastro, congregacao_padrao):
         "batismo, consagrações, transferências, desligamentos, etc."
     )
 
-    with st.expander("➕ Adicionar ocorrência", expanded=False):
+    with st.expander("➕ Adicionar ocorrencia", expanded=False):
         opcoes_tipo = {
             _rotulo_tipo_historico(codigo, ocorrencia, categoria): (codigo, ocorrencia, categoria)
             for codigo, ocorrencia, categoria in TIPOS_HISTORICO
@@ -388,7 +388,7 @@ def _renderizar_historico_membro(slug, id_cadastro, congregacao_padrao):
     df_hist = _listar_historico(slug, id_cadastro)
 
     if df_hist.empty:
-        st.info("Nenhuma ocorrência registrada ainda para este membro.")
+        st.info("Nenhuma ocorrencia registrada ainda para este membro.")
         return
 
     for _, linha in df_hist.iterrows():
@@ -645,7 +645,7 @@ def modal_excluir_cadastro(slug, sel):
         return
 
     st.warning(
-        f"Você esta prestes a excluir:\n\n"
+        f"Você está prestes a excluir:\n\n"
         f"**{nome}** ({_rotulo_tipo_cadastro(tipo)})\n\n"
         f"Esta ação **não pode ser desfeita**."
     )
@@ -1157,7 +1157,7 @@ def _painel_cadastros(slug, df, plano, p_info, congregacao_fixa, bloqueado, limi
     if modo != "novo" and ids_ficha:
         st.caption(f"Registro {idx + 1} de {len(ids_ficha)}")
     elif not ids_ficha and modo != "novo":
-        st.info("Nenhum cadastro ainda. Use o botão ➕ da barra acima para criar o primeiro.")
+        st.info("Nenhum cadastro ainda. Use o botao ➕ da barra acima para criar o primeiro.")
         return
 
     disabled_navegar = modo == "navegar"
@@ -1228,21 +1228,21 @@ def render():
                             st.error(str(exc))
                         else:
                             _invalida(slug)
-                            st.success("Pré-cadastro aprovado e membro criado.")
+                            st.success("Pre-cadastro aprovado e membro criado.")
                             st.rerun()
                 with c_rejeitar:
                     if st.button("Rejeitar"):
                         atualizar_status_pre_cadastro(
                             slug, int(row_pre["id_pre_cadastro"]), "Rejeitado"
                         )
-                        st.success("Pré-cadastro rejeitado.")
+                        st.success("Pre-cadastro rejeitado.")
                         st.rerun()
                 with c_dup:
                     if st.button("Marcar duplicado"):
                         atualizar_status_pre_cadastro(
                             slug, int(row_pre["id_pre_cadastro"]), "Duplicado"
                         )
-                        st.success("Pré-cadastro marcado como duplicado.")
+                        st.success("Pre-cadastro marcado como duplicado.")
                         st.rerun()
 
     # ─── Barra de progresso de membros ──────────────────────────────
