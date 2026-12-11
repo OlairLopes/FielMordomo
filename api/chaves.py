@@ -58,7 +58,7 @@ def verificar_chave(chave: str):
 
 
 if __name__ == "__main__":
-    # Uso: python -m api.chaves gerar <slug> [--escopo leitura|aniversarios]
+    # Uso: python -m api.chaves gerar <slug> [--escopo leitura|aniversarios|biometria]
     argumentos = sys.argv[1:]
     escopo = "leitura"
     if "--escopo" in argumentos:
@@ -72,5 +72,5 @@ if __name__ == "__main__":
             print(f"Erro: {ex}", file=sys.stderr)
             sys.exit(1)
     else:
-        print("Uso: python -m api.chaves gerar <slug> [--escopo leitura|aniversarios]", file=sys.stderr)
+        print("Uso: python -m api.chaves gerar <slug> [--escopo leitura|aniversarios|biometria]", file=sys.stderr)
         sys.exit(2)

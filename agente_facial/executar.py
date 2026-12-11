@@ -4,7 +4,7 @@ import time
 
 import cv2
 
-from agente_facial.api_cliente import ErroApi
+from agente_facial.api_cliente import ErroApi, RespostaInvalida
 from agente_facial.regras import Cooldown, escolher_evento
 from utils.reconhecimento_facial import identificar_membro
 from utils.reconhecimento_facial_modelo import extrair_vetores
@@ -12,6 +12,7 @@ from utils.reconhecimento_facial_modelo import extrair_vetores
 LOGGER = logging.getLogger("agente_facial")
 INTERVALO_EVENTO_S = 30          # quanto tempo reaproveitar a consulta de eventos abertos
 ESPERA_RECONEXAO_S = 5
+ESPERA_RESPOSTA_INVALIDA_S = 60  # espera antes de tentar de novo quando a resposta nao e da API
 
 
 def abrir_camera(url: str):
@@ -26,6 +27,9 @@ def sincronizar(cfg, banco, api) -> None:
     """Apaga vetores de quem perdeu o consentimento. Em caso de falha de rede, nao apaga nada."""
     try:
         ids = api.consentimentos_ativos()
+    except RespostaInvalida as ex:
+        LOGGER.error("Sincronizacao adiada: %s", ex)
+        return
     except (ErroApi, OSError) as ex:
         LOGGER.warning("Sincronizacao adiada (API indisponivel): %s", ex)
         return
@@ -42,6 +46,7 @@ def executar(cfg, banco, api, camera=abrir_camera, max_leituras=None) -> None:
     ultima_sync = time.monotonic()
     ultima_amostra = 0.0
     evento_cache = (0.0, None)
+    pausa_api_ate = 0.0  # enquanto a resposta nao for da API, nao consulta de novo
 
     cap = None
     while True:
@@ -80,9 +85,16 @@ def executar(cfg, banco, api, camera=abrir_camera, max_leituras=None) -> None:
         if not vetores:
             continue
 
+        if agora < pausa_api_ate:
+            continue
+
         if agora - evento_cache[0] >= INTERVALO_EVENTO_S:
             try:
                 evento_cache = (agora, escolher_evento(api.eventos_em_andamento(), cfg.id_evento))
+            except RespostaInvalida as ex:
+                LOGGER.error("%s Nova tentativa em %ds.", ex, ESPERA_RESPOSTA_INVALIDA_S)
+                pausa_api_ate = agora + ESPERA_RESPOSTA_INVALIDA_S
+                evento_cache = (agora, None)
             except (ErroApi, OSError) as ex:
                 LOGGER.warning("Nao foi possivel consultar eventos: %s", ex)
                 evento_cache = (agora, None)
@@ -99,6 +111,11 @@ def executar(cfg, banco, api, camera=abrir_camera, max_leituras=None) -> None:
                 continue
             try:
                 resposta = api.registrar_presenca(id_cadastro, evento["id_evento"])
+            except RespostaInvalida as ex:
+                LOGGER.error("Presenca nao registrada (membro %s): %s Nova tentativa em %ds.",
+                             id_cadastro, ex, ESPERA_RESPOSTA_INVALIDA_S)
+                pausa_api_ate = time.monotonic() + ESPERA_RESPOSTA_INVALIDA_S
+                break
             except ErroApi as ex:
                 LOGGER.warning("Presenca nao registrada (membro %s): %s", id_cadastro, ex)
                 continue

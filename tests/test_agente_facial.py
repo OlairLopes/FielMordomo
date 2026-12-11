@@ -322,3 +322,139 @@ def test_loop_rosto_desconhecido_nao_registra(loop, monkeypatch):
     api = _ApiLoop([{"id_evento": 9, "hora_inicio": "19:00"}])
     ex.executar(_cfg_loop(), banco, api, camera=lambda url: _CameraFalsa(10), max_leituras=10)
     assert api.registros == []
+
+
+# ─── correcoes: resposta que nao e da API e membro inativo ─────────────
+
+def _servidor_local(corpo: bytes, tipo: str):
+    import http.server
+    import threading
+
+    class H(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(200)
+            self.send_header("Content-Type", tipo)
+            self.end_headers()
+            self.wfile.write(corpo)
+
+        def do_POST(self):
+            self.do_GET()
+
+        def log_message(self, *a):
+            pass
+
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv, f"http://127.0.0.1:{srv.server_address[1]}"
+
+
+def test_cliente_resposta_html_vira_resposta_invalida():
+    from agente_facial.api_cliente import ClienteApi, RespostaInvalida
+    srv, url = _servidor_local(b"<html>Streamlit</html>", "text/html")
+    try:
+        api = ClienteApi(url, "fm_x.y", "x")
+        for chamada in (api.consentimentos_ativos, api.eventos_em_andamento,
+                        lambda: api.registrar_presenca(1, 1)):
+            with pytest.raises(RespostaInvalida, match="nao e da API"):
+                chamada()
+    finally:
+        srv.shutdown()
+
+
+def test_cliente_json_sem_campo_esperado_vira_resposta_invalida():
+    from agente_facial.api_cliente import ClienteApi, RespostaInvalida
+    srv, url = _servidor_local(b'{"ok": true}', "application/json")
+    try:
+        api = ClienteApi(url, "fm_x.y", "x")
+        with pytest.raises(RespostaInvalida):
+            api.consentimentos_ativos()
+        with pytest.raises(RespostaInvalida):
+            api.eventos_em_andamento()
+    finally:
+        srv.shutdown()
+
+
+def test_cliente_resposta_valida_continua_funcionando():
+    from agente_facial.api_cliente import ClienteApi
+    srv, url = _servidor_local(b'{"ids": [1, 2]}', "application/json")
+    try:
+        assert ClienteApi(url, "fm_x.y", "x").consentimentos_ativos() == [1, 2]
+    finally:
+        srv.shutdown()
+
+
+class _ApiHtml(_ApiLoop):
+    def __init__(self):
+        super().__init__([{"id_evento": 9}])
+        self.consultas = 0
+
+    def consentimentos_ativos(self):
+        from agente_facial.api_cliente import RespostaInvalida
+        raise RespostaInvalida("Resposta que nao e da API")
+
+    def eventos_em_andamento(self):
+        from agente_facial.api_cliente import RespostaInvalida
+        self.consultas += 1
+        raise RespostaInvalida("Resposta que nao e da API")
+
+
+def test_loop_nao_cai_com_resposta_invalida_e_espera_antes_de_tentar(loop, caplog):
+    ex, banco = loop
+    api = _ApiHtml()
+    with caplog.at_level("ERROR", logger="agente_facial"):
+        ex.executar(_cfg_loop(), banco, api, camera=lambda url: _CameraFalsa(10), max_leituras=10)
+    assert api.registros == []
+    assert api.consultas == 1  # depois da resposta invalida, espera antes de consultar de novo
+    assert any("nao e da API" in r.getMessage() for r in caplog.records)
+
+
+def test_sincronizar_com_resposta_invalida_nao_apaga_nada(tmp_path):
+    from agente_facial.api_cliente import RespostaInvalida
+    from agente_facial.executar import sincronizar
+    b = BancoVetores(str(tmp_path / "v.db"))
+    b.salvar(1, [1.0])
+    sincronizar(_CfgFalsa(), b, _ApiFalsa(erro=RespostaInvalida("html")))
+    assert sorted(b.todos()) == [1]
+
+
+def _mudar_cadastro(slug, id_cadastro, **campos):
+    import sqlite3
+    db = repo_base._tenant_db(slug)
+    with sqlite3.connect(db) as c:
+        for k, v in campos.items():
+            c.execute(f"UPDATE cadastros SET {k}=? WHERE id_cadastro=?", (v, id_cadastro))
+        c.commit()
+
+
+@pytest.mark.parametrize("campos,codigo,detalhe", [
+    ({"situacao": "Inativo"}, 403, "Membro inativo."),
+    ({"tipo_cadastro": "Fornecedor"}, 403, "Cadastro nao e de membro."),
+])
+def test_presenca_de_membro_inativo_ou_nao_membro_e_recusada(cliente, campos, codigo, detalhe):
+    slug, id_membro = cliente["slug"], cliente["id_membro"]
+    repo.registrar_consentimento(slug, id_membro)
+    _mudar_cadastro(slug, id_membro, **campos)
+    r = cliente["client"].post(
+        _url(slug, "presencas"),
+        json={"id_cadastro": id_membro, "id_evento": cliente["id_evento"]},
+        headers={"X-API-Key": cliente["chave_bio"]},
+    )
+    assert r.status_code == codigo, r.text
+    assert r.json()["detail"] == detalhe
+    assert repo.listar_geo_presencas(slug, cliente["id_evento"]).empty
+
+
+def test_presenca_de_cadastro_inexistente_retorna_404(cliente):
+    r = cliente["client"].post(
+        _url(cliente["slug"], "presencas"),
+        json={"id_cadastro": 9999, "id_evento": cliente["id_evento"]},
+        headers={"X-API-Key": cliente["chave_bio"]},
+    )
+    assert r.status_code == 404
+
+
+def test_ajuda_do_cli_de_chaves_cita_biometria():
+    import subprocess
+    import sys
+    r = subprocess.run([sys.executable, "-m", "api.chaves"], capture_output=True, text=True)
+    assert "biometria" in r.stderr

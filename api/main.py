@@ -170,8 +170,21 @@ def biometria_registrar_presenca(
     slug: str = Path(..., min_length=1, max_length=40),
     slug_autenticado: str = Depends(autenticar_biometria),
 ):
-    """Registra presenca reconhecida pelo agente. Exige consentimento vigente e evento aberto."""
+    """Registra presenca reconhecida pelo agente.
+
+    Exige membro ativo, consentimento vigente e evento aberto.
+    """
     from modules.geo_frequencia import _ler_config_evento, _resultado_reconhecimento_facial
+
+    cadastros = base.carregar_cadastros(slug_autenticado)
+    linha = cadastros[cadastros["id_cadastro"].astype(int) == corpo.id_cadastro] if not cadastros.empty else cadastros
+    if linha.empty:
+        raise HTTPException(status_code=404, detail="Cadastro nao encontrado.")
+    registro = linha.iloc[0]
+    if str(registro.get("tipo_cadastro", "") or "").strip().upper() != "MEMBRO":
+        raise HTTPException(status_code=403, detail="Cadastro nao e de membro.")
+    if str(registro.get("situacao", "") or "").strip().upper() != "ATIVO":
+        raise HTTPException(status_code=403, detail="Membro inativo.")
 
     if corpo.id_cadastro not in repo.listar_consentimentos_ativos(slug_autenticado):
         raise HTTPException(status_code=403, detail="Membro sem consentimento biometrico vigente.")
