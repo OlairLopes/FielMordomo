@@ -348,14 +348,14 @@ def _renderizar_historico_membro(slug, id_cadastro, congregacao_padrao, pode_edi
     df_hist = _listar_historico(slug, id_cadastro)
 
     if df_hist.empty:
-        st.info("Nenhuma ocorrencia registrada ainda para este membro.")
+        st.info("Nenhuma ocorrência registrada ainda para este membro.")
         return
 
     _lista_historico(slug, df_hist, pode_editar)
 
 
 def _form_nova_ocorrencia_historico(slug, id_cadastro, congregacao_padrao):
-    with st.expander("➕ Adicionar ocorrencia", expanded=False):
+    with st.expander("➕ Adicionar ocorrência", expanded=False):
         opcoes_tipo = {
             _rotulo_tipo_historico(codigo, ocorrencia, categoria): (codigo, ocorrencia, categoria)
             for codigo, ocorrencia, categoria in TIPOS_HISTORICO
@@ -1194,7 +1194,7 @@ def _painel_cadastros(slug, df, plano, p_info, congregacao_fixa, bloqueado, limi
         st.caption(f"Registro {idx + 1} de {len(ids_ficha)}")
     elif not ids_ficha and modo != "novo":
         if pode_editar:
-            st.info("Nenhum cadastro ainda. Use o botao ➕ da barra acima para criar o primeiro.")
+            st.info("Nenhum cadastro ainda. Use o botão ➕ da barra acima para criar o primeiro.")
         else:
             st.info("Nenhum cadastro ainda.")
         return
@@ -1273,21 +1273,21 @@ def render():
                                 st.error(str(exc))
                             else:
                                 _invalida(slug)
-                                st.success("Pre-cadastro aprovado e membro criado.")
+                                st.success("Pré-cadastro aprovado e membro criado.")
                                 st.rerun()
                     with c_rejeitar:
                         if st.button("Rejeitar"):
                             atualizar_status_pre_cadastro(
                                 slug, int(row_pre["id_pre_cadastro"]), "Rejeitado"
                             )
-                            st.success("Pre-cadastro rejeitado.")
+                            st.success("Pré-cadastro rejeitado.")
                             st.rerun()
                     with c_dup:
                         if st.button("Marcar duplicado"):
                             atualizar_status_pre_cadastro(
                                 slug, int(row_pre["id_pre_cadastro"]), "Duplicado"
                             )
-                            st.success("Pre-cadastro marcado como duplicado.")
+                            st.success("Pré-cadastro marcado como duplicado.")
                             st.rerun()
 
     # ─── Barra de progresso de membros ──────────────────────────────
