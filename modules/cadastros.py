@@ -1202,7 +1202,7 @@ def _painel_cadastros(slug, df, plano, p_info, congregacao_fixa, bloqueado, limi
     disabled_navegar = modo == "navegar"
     if disabled_navegar:
         if pode_editar:
-            st.caption("Modo consulta — clique no lapis da barra acima para editar.")
+            st.caption("Modo consulta — clique no lápis da barra acima para editar.")
         else:
             st.caption("Modo consulta — seu perfil pode apenas visualizar os cadastros.")
 
