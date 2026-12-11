@@ -1,0 +1,10 @@
+{
+  "slug": "sua-igreja",
+  "api_url": "https://SEU-APP.onrender.com",
+  "chave": "fm_sua-igreja.CHAVE_DO_ESCOPO_BIOMETRIA",
+  "rtsp_url": "rtsp://USUARIO:SENHA@192.168.0.50:554/CAMINHO_DO_STREAM",
+  "banco_local": "agente_facial/vetores.db",
+  "intervalo_amostragem_s": 1.0,
+  "cooldown_min": 10,
+  "intervalo_sincronizacao_min": 10
+}

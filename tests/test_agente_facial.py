@@ -1,0 +1,219 @@
+"""Agente de reconhecimento facial: regras, banco local, configuracao e API (escopo biometria)."""
+import json
+
+import pytest
+from fastapi.testclient import TestClient
+
+from agente_facial import config as cfg_mod
+from agente_facial.banco_local import BancoVetores
+from agente_facial.regras import Cooldown, escolher_evento
+from api import main as api_main
+from api.chaves import gerar_chave
+from data import repo_base
+from data import repository as repo
+from data.models import Cadastro, Igreja
+
+
+# ─── regras puras ─────────────────────────────────────────────────────
+
+def test_cooldown_bloqueia_repeticao_dentro_do_intervalo():
+    cd = Cooldown(600)
+    cd.marcar((1, 9), agora=100.0)
+    assert cd.pode((1, 9), agora=200.0) is False
+    assert cd.pode((1, 9), agora=700.0) is True
+
+
+def test_cooldown_e_por_pessoa_e_evento():
+    cd = Cooldown(600)
+    cd.marcar((1, 9), agora=0.0)
+    assert cd.pode((2, 9), agora=10.0) is True
+    assert cd.pode((1, 8), agora=10.0) is True
+
+
+def test_escolher_evento():
+    assert escolher_evento([]) is None
+    assert escolher_evento([{"id_evento": 3}, {"id_evento": 4}]) == {"id_evento": 3}
+
+
+# ─── banco local ──────────────────────────────────────────────────────
+
+def test_banco_salva_substitui_e_lista(tmp_path):
+    b = BancoVetores(str(tmp_path / "v.db"))
+    b.salvar(1, [0.1, 0.2])
+    b.salvar(1, [0.9, 0.8])
+    b.salvar(2, [0.5, 0.5])
+    assert b.todos() == {1: [0.9, 0.8], 2: [0.5, 0.5]}
+
+
+def test_manter_somente_apaga_revogados(tmp_path):
+    b = BancoVetores(str(tmp_path / "v.db"))
+    b.salvar(1, [1.0])
+    b.salvar(2, [1.0])
+    b.salvar(3, [1.0])
+    assert b.manter_somente([1, 3]) == 1
+    assert sorted(b.todos()) == [1, 3]
+
+
+def test_manter_somente_com_lista_vazia_apaga_tudo(tmp_path):
+    b = BancoVetores(str(tmp_path / "v.db"))
+    b.salvar(1, [1.0])
+    assert b.manter_somente([]) == 1
+    assert b.todos() == {}
+
+
+# ─── configuracao ─────────────────────────────────────────────────────
+
+def test_config_recusa_campos_obrigatorios_vazios(tmp_path):
+    caminho = tmp_path / "config.json"
+    caminho.write_text(json.dumps({"slug": "x", "api_url": "", "chave": "", "rtsp_url": "rtsp://a"}),
+                       encoding="utf-8")
+    with pytest.raises(ValueError, match="api_url"):
+        cfg_mod.carregar(str(caminho))
+
+
+def test_config_carrega_valores_padrao(tmp_path):
+    caminho = tmp_path / "config.json"
+    caminho.write_text(json.dumps({"slug": "x", "api_url": "http://a", "chave": "fm_x.y",
+                                   "rtsp_url": "rtsp://a", "campo_desconhecido": 1}), encoding="utf-8")
+    cfg = cfg_mod.carregar(str(caminho))
+    assert cfg.cooldown_min == 10
+    assert cfg.intervalo_amostragem_s == 1.0
+
+
+# ─── API (escopo biometria) ───────────────────────────────────────────
+
+@pytest.fixture
+def cliente(tmp_path, monkeypatch):
+    dados = tmp_path / "dados"
+    for pasta in (dados, dados / "tenants", dados / "logos", dados / "backups"):
+        pasta.mkdir(parents=True, exist_ok=True)
+    monkeypatch.setattr(repo_base, "DATA_DIR", dados)
+    monkeypatch.setattr(repo_base, "MASTER_DB", dados / "master.db")
+    monkeypatch.setattr(repo_base, "TENANTS_DIR", dados / "tenants")
+    monkeypatch.setattr(repo_base, "LOGOS_DIR", dados / "logos")
+    monkeypatch.setattr(repo_base, "BACKUP_DIR", dados / "backups")
+    repo.inicializar_master()
+    api_main._contadores.clear()
+
+    slug = "igreja-bio"
+    repo.criar_igreja(Igreja(nome="Igreja Bio", slug=slug, email_admin="a@exemplo.com",
+                             senha_hash=repo.hash_senha("senha-forte-123")))
+    repo.inicializar_tenant(slug)
+    id_membro = repo.inserir_cadastro(slug, Cadastro(
+        nome="Membro Teste", tipo_cadastro="Membro", situacao="Ativo", cpf="52998224725"))
+    id_evento = repo.salvar_geo_evento(
+        slug, nome="Culto", data="2026-12-06", latitude=-16.0, longitude=-49.0,
+        captura_habilitada=True, ativo=True)
+    chave_bio = gerar_chave(slug, "biometria")
+    chave_leitura = gerar_chave(slug, "leitura")
+    return {
+        "client": TestClient(api_main.app),
+        "slug": slug,
+        "id_membro": id_membro,
+        "id_evento": id_evento,
+        "chave_bio": chave_bio,
+        "chave_leitura": chave_leitura,
+    }
+
+
+def _url(slug, sufixo):
+    return f"/v1/igrejas/{slug}/biometria/{sufixo}"
+
+
+def test_chave_de_leitura_nao_acessa_biometria(cliente):
+    r = cliente["client"].get(_url(cliente["slug"], "consentimentos-ativos"),
+                              headers={"X-API-Key": cliente["chave_leitura"]})
+    assert r.status_code == 403
+
+
+def test_consentimentos_ativos_lista_so_quem_aceitou(cliente):
+    slug, id_membro = cliente["slug"], cliente["id_membro"]
+    headers = {"X-API-Key": cliente["chave_bio"]}
+    assert cliente["client"].get(_url(slug, "consentimentos-ativos"), headers=headers).json() == {"ids": []}
+    repo.registrar_consentimento(slug, id_membro)
+    assert cliente["client"].get(_url(slug, "consentimentos-ativos"), headers=headers).json() == {"ids": [id_membro]}
+
+
+def test_presenca_sem_consentimento_e_recusada(cliente):
+    r = cliente["client"].post(
+        _url(cliente["slug"], "presencas"),
+        json={"id_cadastro": cliente["id_membro"], "id_evento": cliente["id_evento"]},
+        headers={"X-API-Key": cliente["chave_bio"]},
+    )
+    assert r.status_code == 403
+
+
+def test_presenca_com_consentimento_e_evento_aberto_e_registrada(cliente):
+    slug = cliente["slug"]
+    repo.registrar_consentimento(slug, cliente["id_membro"])
+    r = cliente["client"].post(
+        _url(slug, "presencas"),
+        json={"id_cadastro": cliente["id_membro"], "id_evento": cliente["id_evento"]},
+        headers={"X-API-Key": cliente["chave_bio"]},
+    )
+    assert r.status_code == 201, r.text
+    assert "reconhecimento facial" in r.json()["status"]
+
+
+def test_presenca_em_evento_com_captura_desabilitada_retorna_409(cliente):
+    slug = cliente["slug"]
+    repo.registrar_consentimento(slug, cliente["id_membro"])
+    id_fechado = repo.salvar_geo_evento(slug, nome="Fechado", data="2026-12-06",
+                                        latitude=-16.0, longitude=-49.0, captura_habilitada=False)
+    r = cliente["client"].post(
+        _url(slug, "presencas"),
+        json={"id_cadastro": cliente["id_membro"], "id_evento": id_fechado},
+        headers={"X-API-Key": cliente["chave_bio"]},
+    )
+    assert r.status_code == 409
+    assert r.json()["detail"] == "Captura desabilitada"
+
+
+def test_eventos_em_andamento_lista_evento_aberto(cliente):
+    r = cliente["client"].get(_url(cliente["slug"], "eventos-em-andamento"),
+                              headers={"X-API-Key": cliente["chave_bio"]})
+    ids = [e["id_evento"] for e in r.json()["eventos"]]
+    assert cliente["id_evento"] in ids
+
+
+def test_revogar_consentimento_remove_da_lista_de_ativos(cliente):
+    slug, id_membro = cliente["slug"], cliente["id_membro"]
+    headers = {"X-API-Key": cliente["chave_bio"]}
+    repo.registrar_consentimento(slug, id_membro)
+    repo.revogar_consentimento(slug, id_membro)
+    assert cliente["client"].get(_url(slug, "consentimentos-ativos"), headers=headers).json() == {"ids": []}
+
+
+# ─── sincronizacao do agente ──────────────────────────────────────────
+
+class _ApiFalsa:
+    def __init__(self, ids=None, erro=None):
+        self._ids = ids
+        self._erro = erro
+
+    def consentimentos_ativos(self):
+        if self._erro:
+            raise self._erro
+        return self._ids
+
+
+class _CfgFalsa:
+    slug = "x"
+
+
+def test_sincronizar_apaga_vetor_de_quem_revogou(tmp_path):
+    from agente_facial.executar import sincronizar
+    b = BancoVetores(str(tmp_path / "v.db"))
+    b.salvar(1, [1.0])
+    b.salvar(2, [1.0])
+    sincronizar(_CfgFalsa(), b, _ApiFalsa(ids=[1]))
+    assert sorted(b.todos()) == [1]
+
+
+def test_sincronizar_com_api_fora_nao_apaga_nada(tmp_path):
+    from agente_facial.executar import sincronizar
+    from agente_facial.api_cliente import ErroApi
+    b = BancoVetores(str(tmp_path / "v.db"))
+    b.salvar(1, [1.0])
+    sincronizar(_CfgFalsa(), b, _ApiFalsa(erro=ErroApi(503, "indisponivel")))
+    assert sorted(b.todos()) == [1]

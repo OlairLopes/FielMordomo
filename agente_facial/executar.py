@@ -1,0 +1,105 @@
+"""Loop do agente: le a camera, reconhece rostos e registra presenca na nuvem."""
+import logging
+import time
+
+import cv2
+
+from agente_facial.api_cliente import ErroApi
+from agente_facial.regras import Cooldown, escolher_evento
+from utils.reconhecimento_facial import identificar_membro
+from utils.reconhecimento_facial_modelo import extrair_vetores
+
+LOGGER = logging.getLogger("agente_facial")
+INTERVALO_EVENTO_S = 30          # quanto tempo reaproveitar a consulta de eventos abertos
+ESPERA_RECONEXAO_S = 5
+
+
+def abrir_camera(url: str):
+    cap = cv2.VideoCapture(url, cv2.CAP_FFMPEG)
+    if not cap.isOpened():
+        cap.release()
+        return None
+    return cap
+
+
+def sincronizar(cfg, banco, api) -> None:
+    """Apaga vetores de quem perdeu o consentimento. Em caso de falha de rede, nao apaga nada."""
+    try:
+        ids = api.consentimentos_ativos()
+    except (ErroApi, OSError) as ex:
+        LOGGER.warning("Sincronizacao adiada (API indisponivel): %s", ex)
+        return
+    apagados = banco.manter_somente(ids)
+    if apagados:
+        LOGGER.info("Vetores apagados por revogacao de consentimento: %d", apagados)
+
+
+def executar(cfg, banco, api) -> None:
+    cooldown = Cooldown(cfg.cooldown_min * 60)
+    sincronizar(cfg, banco, api)
+    ultima_sync = time.monotonic()
+    ultima_amostra = 0.0
+    evento_cache = (0.0, None)
+
+    cap = None
+    while True:
+        if cap is None:
+            cap = abrir_camera(cfg.rtsp_url)
+            if cap is None:
+                LOGGER.warning("Camera indisponivel. Nova tentativa em %ds.", ESPERA_RECONEXAO_S)
+                time.sleep(ESPERA_RECONEXAO_S)
+                continue
+            LOGGER.info("Camera conectada.")
+
+        ok, frame = cap.read()
+        if not ok or frame is None:
+            LOGGER.warning("Falha ao ler a camera. Reconectando.")
+            cap.release()
+            cap = None
+            time.sleep(ESPERA_RECONEXAO_S)
+            continue
+
+        agora = time.monotonic()
+        if agora - ultima_amostra < cfg.intervalo_amostragem_s:
+            continue
+        ultima_amostra = agora
+
+        if agora - ultima_sync >= cfg.intervalo_sincronizacao_min * 60:
+            sincronizar(cfg, banco, api)
+            ultima_sync = agora
+
+        templates = banco.todos()
+        if not templates:
+            continue
+        vetores = extrair_vetores(frame)
+        if not vetores:
+            continue
+
+        if agora - evento_cache[0] >= INTERVALO_EVENTO_S:
+            try:
+                evento_cache = (agora, escolher_evento(api.eventos_em_andamento()))
+            except (ErroApi, OSError) as ex:
+                LOGGER.warning("Nao foi possivel consultar eventos: %s", ex)
+                evento_cache = (agora, None)
+        evento = evento_cache[1]
+        if evento is None:
+            continue
+
+        for vetor in vetores:
+            id_cadastro = identificar_membro(vetor, templates)
+            if id_cadastro is None:
+                continue
+            chave = (id_cadastro, evento["id_evento"])
+            if not cooldown.pode(chave, agora):
+                continue
+            try:
+                resposta = api.registrar_presenca(id_cadastro, evento["id_evento"])
+            except ErroApi as ex:
+                LOGGER.warning("Presenca nao registrada (membro %s): %s", id_cadastro, ex)
+                continue
+            except OSError as ex:
+                LOGGER.warning("Sem conexao para registrar presenca: %s", ex)
+                continue
+            cooldown.marcar(chave, agora)
+            LOGGER.info("Presenca registrada: membro %s, evento %s (%s)",
+                        id_cadastro, evento["id_evento"], resposta.get("status", ""))

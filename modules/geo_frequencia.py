@@ -345,6 +345,13 @@ def _calcular_status_temporal_evento(evento, config_temporal=None):
         return "sem_horario", "Erro ao calcular tempo"
 
 
+def _flag_ativo(registro):
+    """Le o campo 'ativo' do evento. 0 significa inativo; so None assume ativo.
+    (Antes, `valor or 1` transformava 0 em 1.)"""
+    valor = registro.get("ativo")
+    return True if valor is None else bool(int(valor))
+
+
 def _esta_dentro_janela_checkin(evento, config_temporal=None):
     """
     Verifica se o horario atual permite check-in.
@@ -1008,7 +1015,7 @@ def _rotulo_evento(row, horarios=None):
             pass
 
     status = "habilitado" if int(row.get("captura_habilitada", 0) or 0) else "desabilitado"
-    ativo = "" if int(row.get("ativo", 1) or 1) else " - INATIVO"
+    ativo = "" if _flag_ativo(row) else " - INATIVO"
     return f'{int(row["id_evento"])} - {data_txt}{hora_txt} - {row["nome"]} ({status}){ativo}'
 
 
@@ -1069,7 +1076,7 @@ def _calcular_resultado_presenca(evento, lat, lon, config_temporal=None):
     raio = float(evento.get("raio_metros", DEFAULT_RAIO_METROS) or DEFAULT_RAIO_METROS)
     dentro = dist <= raio
     habilitado = bool(int(evento.get("captura_habilitada", 0) or 0))
-    ativo = bool(int(evento.get("ativo", 1) or 1))
+    ativo = bool(_flag_ativo(evento))
 
     # Verifica janela e atraso usando config temporal
     dentro_janela, motivo_janela = _esta_dentro_janela_checkin(evento, config_temporal)
@@ -1393,7 +1400,7 @@ def _render_eventos(slug):
         with c7:
             ativo = st.checkbox(
                 "Evento ativo",
-                value=bool(int(evento_atual.get("ativo", 1) or 1)),
+                value=bool(_flag_ativo(evento_atual)),
             )
 
         mensagem_p = st.text_area(
@@ -1616,6 +1623,34 @@ def _selecionar_evento(slug, apenas_ativos=False, apenas_habilitados=False, key=
 # ═══════════════════════════════════════════════════════════════════════
 # Aba 2: Check-in
 # ═══════════════════════════════════════════════════════════════════════
+
+def _resultado_reconhecimento_facial(evento, config_temporal=None):
+    """Regra de presenca pela camera da entrada (reconhecimento facial).
+
+    Usada pela API do agente da entrada (ver api/main.py). A camera fica no local
+    do evento, entao a localizacao e comprovada pela propria entrada: nao ha raio. Continuam valendo o evento
+    estar ativo, a captura estar habilitada e a janela de horario.
+
+    Retorna (presente, status, atrasado).
+    """
+    habilitado = bool(int(evento.get("captura_habilitada", 0) or 0))
+    ativo = bool(_flag_ativo(evento))
+    dentro_janela, motivo_janela = _esta_dentro_janela_checkin(evento, config_temporal)
+    atrasado = _esta_atrasado(evento, config_temporal)
+
+    presente = ativo and habilitado and dentro_janela
+    if not ativo:
+        status = "Evento inativo"
+    elif not habilitado:
+        status = "Captura desabilitada"
+    elif not dentro_janela:
+        status = f"Fora do horario: {motivo_janela}"
+    elif atrasado:
+        status = "Presente por reconhecimento facial (chegou atrasado)"
+    else:
+        status = "Presente por reconhecimento facial"
+    return presente, status, atrasado
+
 
 def _render_checkin(slug):
     st.subheader("Check-in por localização")
@@ -1903,7 +1938,7 @@ def _render_checkin(slug):
             key=f"btn_reg_massa_{evento['id_evento']}",
         ):
             habilitado = bool(int(evento.get("captura_habilitada", 0) or 0))
-            ativo = bool(int(evento.get("ativo", 1) or 1))
+            ativo = bool(_flag_ativo(evento))
             presente = bool(dentro_massa and habilitado and ativo and dentro_janela)
 
             if not ativo:
