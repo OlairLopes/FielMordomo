@@ -11,6 +11,7 @@ MODIFICADO: adiciona bypass de login para acesso via link de auto-checkin
 import base64
 import html
 import importlib
+import io
 import logging
 import os
 import sys
@@ -167,14 +168,35 @@ APP_PAGE_ICON_PATHS = (
 )
 
 
+TAMANHO_PAGE_ICON = 128  # px; o navegador mostra o ícone da aba com 16-64 px
+
+
+@st.cache_resource(show_spinner=False)
 def _carregar_page_icon():
-    """Carrega o logo usado como ícone da aba do navegador."""
+    """Carrega o logo usado como ícone da aba do navegador.
+
+    Desempenho: o assets/logo.png tem ~1 MB (1254x1254). Antes ele era lido
+    do disco e reprocessado pelo Streamlit (redimensionado e recodificado) a
+    cada execução do script, ou seja, a cada clique. Agora a versão reduzida
+    é gerada uma única vez por processo (st.cache_resource) e reaproveitada.
+    """
     for caminho in APP_PAGE_ICON_PATHS:
         try:
             with open(caminho, "rb") as arquivo:
-                return arquivo.read()
+                dados = arquivo.read()
         except OSError:
             continue
+        try:
+            from PIL import Image
+
+            with Image.open(io.BytesIO(dados)) as imagem:
+                imagem.thumbnail((TAMANHO_PAGE_ICON, TAMANHO_PAGE_ICON))
+                buffer = io.BytesIO()
+                imagem.save(buffer, format="PNG", optimize=True)
+                return buffer.getvalue()
+        except Exception:
+            LOGGER.exception("Não foi possível reduzir o ícone da página; usando o original.")
+            return dados
 
     # Fallback caso os arquivos ainda não tenham sido enviados ao servidor.
     return "💰"
@@ -458,16 +480,26 @@ def _icone_menu(chave):
     return f":material/{nome}:"
 
 
+def _ir_para_pagina(chave):
+    """Callback (on_click) dos botões do menu lateral.
+
+    Desempenho: o Streamlit roda o callback antes do script, então a página
+    nova já é desenhada na mesma execução. Antes o botão trocava a página e
+    chamava st.rerun(), o que fazia o app rodar duas vezes a cada clique no menu.
+    """
+    st.session_state["pagina"] = chave
+
+
 def _botao_inicio_sidebar(key, pagina_destino):
-    if st.button(
+    st.button(
         "Inicio",
         key=key,
         icon=_icone_menu(pagina_destino),
         use_container_width=True,
         type="primary" if st.session_state.get("pagina") == pagina_destino else "secondary",
-    ):
-        st.session_state["pagina"] = pagina_destino
-        st.rerun()
+        on_click=_ir_para_pagina,
+        args=(pagina_destino,),
+    )
 
 
 def _injetar_css():
@@ -586,11 +618,54 @@ def _logo_sidebar(slug=None):
     return repo.obter_logo_sidebar_sistema() or repo.obter_logo_sistema()
 
 
+# A sidebar mostra o logo com no máximo 140x90 px (CSS .sidebar-logo img).
+# 3x esse tamanho cobre telas de alta densidade (celular/retina).
+LIMITE_LOGO_SIDEBAR = (420, 270)
+
+
+@st.cache_data(max_entries=64, show_spinner=False)
+def _logo_sidebar_reduzido(dados, extensao):
+    """Devolve (dados, extensao) do logo reduzido para o tamanho da sidebar.
+
+    Desempenho: o logo vai embutido em base64 no HTML da sidebar, e o
+    Streamlit reenvia esse HTML ao navegador a cada clique. Um logo de 1-5 MB
+    virava 1,3-6,7 MB trafegando a cada interação (pesado principalmente no
+    celular). O cache é pelo conteúdo do arquivo: se o logo for trocado, os
+    bytes mudam e uma nova versão reduzida é gerada.
+    Em qualquer problema, devolve o original (mesmo comportamento de antes).
+    """
+    try:
+        from PIL import Image
+
+        with Image.open(io.BytesIO(bytes(dados))) as imagem:
+            largura_max, altura_max = LIMITE_LOGO_SIDEBAR
+            if imagem.width <= largura_max and imagem.height <= altura_max:
+                return dados, extensao
+            imagem.load()
+            reduzida = imagem.copy()
+        reduzida.thumbnail(LIMITE_LOGO_SIDEBAR)
+        buffer = io.BytesIO()
+        if str(extensao).lower() in ("jpg", "jpeg"):
+            reduzida.convert("RGB").save(buffer, format="JPEG", quality=88, optimize=True)
+            nova_extensao = "jpg"
+        else:
+            reduzida.save(buffer, format="PNG", optimize=True)
+            nova_extensao = "png"
+        novos_dados = buffer.getvalue()
+        if novos_dados and len(novos_dados) < len(dados):
+            return novos_dados, nova_extensao
+    except Exception:
+        LOGGER.exception("Não foi possível reduzir o logo da sidebar; usando o original.")
+    return dados, extensao
+
+
 def _render_logo_sidebar(slug=None):
     try:
         logo = _logo_sidebar(slug)
         if logo:
             dados, extensao = logo
+            if isinstance(dados, (bytes, bytearray, memoryview)) and len(dados) <= TAMANHO_MAXIMO_LOGO:
+                dados, extensao = _logo_sidebar_reduzido(bytes(dados), extensao)
             src = _img_b64(dados, extensao)
             st.markdown(
                 f'<div class="sidebar-logo"><img src="{src}" alt="FielMordomo"></div>',
@@ -636,15 +711,15 @@ def _sidebar_igreja(pagina_atual, igreja, paginas=None):
         )
 
         # Botao "Inicio" destacado no topo
-        if st.button(
+        st.button(
             _rotulo_menu("home", "Inicio"),
             key="sb_inicio_igreja",
             icon=_icone_menu("home"),
             use_container_width=True,
             type="primary" if pagina_atual == "home" else "secondary",
-        ):
-            st.session_state["pagina"] = "home"
-            st.rerun()
+            on_click=_ir_para_pagina,
+            args=("home",),
+        )
 
         # Renderiza cada grupo com seu titulo colorido
         chaves_ja_renderizadas = {"home"}
@@ -670,15 +745,15 @@ def _sidebar_igreja(pagina_atual, igreja, paginas=None):
             for chave in chaves_ordenadas:
                 rotulo, _ = paginas[chave]
                 chaves_ja_renderizadas.add(chave)
-                if st.button(
+                st.button(
                     _rotulo_menu(chave, rotulo),
                     key=f"sb_{chave}",
                     icon=_icone_menu(chave),
                     use_container_width=True,
                     type="primary" if pagina_atual == chave else "secondary",
-                ):
-                    st.session_state["pagina"] = chave
-                    st.rerun()
+                    on_click=_ir_para_pagina,
+                    args=(chave,),
+                )
 
         # Renderiza qualquer chave "orfa" que nao esteja em nenhum grupo
         # (fallback para compatibilidade com futuros modulos)
@@ -694,15 +769,15 @@ def _sidebar_igreja(pagina_atual, igreja, paginas=None):
                 (c, paginas[c])
             )):
                 rotulo, _ = paginas[chave]
-                if st.button(
+                st.button(
                     _rotulo_menu(chave, rotulo),
                     key=f"sb_orfa_{chave}",
                     icon=_icone_menu(chave),
                     use_container_width=True,
                     type="primary" if pagina_atual == chave else "secondary",
-                ):
-                    st.session_state["pagina"] = chave
-                    st.rerun()
+                    on_click=_ir_para_pagina,
+                    args=(chave,),
+                )
 
         st.divider()
         if st.button("Sair", key="sb_sair", icon=":material/logout:", use_container_width=True):
@@ -747,15 +822,15 @@ def _sidebar_perfil_simples(
         for chave, (rotulo, _) in _paginas_ordenadas(paginas):
             if chave == pagina_inicio:
                 continue
-            if st.button(
+            st.button(
                 _rotulo_menu(chave, rotulo),
                 key=f"{key_prefix}_{chave}",
                 icon=_icone_menu(chave),
                 use_container_width=True,
                 type="primary" if pagina_atual == chave else "secondary",
-            ):
-                st.session_state["pagina"] = chave
-                st.rerun()
+                on_click=_ir_para_pagina,
+                args=(chave,),
+            )
         st.divider()
         if st.button("Sair", key=f"{key_prefix}_sair", icon=":material/logout:", use_container_width=True):
             _auth().logout()
