@@ -1,4 +1,4 @@
-"""Serviço único: Streamlit + API /v1 na mesma porta e no mesmo banco (servidor.py)."""
+"""Serviço único: Streamlit + API /v1 na mesma porta e no mesmo banco (app.py -> sistema.py + api)."""
 import datetime
 import pathlib
 
@@ -123,28 +123,32 @@ def test_agente_registra_presenca_pelo_servico_unico(banco, cliente):
     assert list(presencas["status"]) == ["Presente por reconhecimento facial"]
 
 
-def test_streamlit_run_reconhece_servidor_como_app_asgi():
-    """`streamlit run servidor.py` precisa subir o st.App (com /v1), e não o modo tradicional."""
+def test_streamlit_run_app_py_sobe_o_app_asgi_com_a_api():
+    """`streamlit run app.py` (render.yaml OU comando do painel do Render) precisa subir o st.App com /v1."""
     from streamlit.web.server.app_discovery import discover_asgi_app
 
-    resultado = discover_asgi_app(RAIZ / "servidor.py")
+    resultado = discover_asgi_app(RAIZ / "app.py")
     assert resultado.is_asgi_app
     assert resultado.app_name == "app"
+    texto = (RAIZ / "app.py").read_text(encoding="utf-8")
+    assert 'st.App("sistema.py"' in texto
+    assert "EncaminharApi" in texto
+    assert "preparar_pwa" in texto  # app instalável sem depender do comando de início
 
 
-def test_render_sobe_o_servidor_unico_no_mesmo_disco():
+def test_sistema_continua_sendo_um_script_streamlit():
+    from streamlit.web.server.app_discovery import discover_asgi_app
+
+    assert not discover_asgi_app(RAIZ / "sistema.py").is_asgi_app
+    assert 'if __name__ == "__main__":' in (RAIZ / "sistema.py").read_text(encoding="utf-8")
+
+
+def test_comando_de_inicio_nao_precisa_mudar():
     texto = (RAIZ / "render.yaml").read_text(encoding="utf-8")
     inicio = next(l for l in texto.splitlines() if l.strip().startswith("startCommand:"))
     assert "cp /etc/secrets/secrets.toml .streamlit/secrets.toml" in inicio
-    assert "streamlit run servidor.py" in inicio
-    assert "streamlit run app.py" not in inicio
+    assert "streamlit run app.py" in inicio
     assert "--server.port=10000" in inicio
-    assert "python scripts/preparar_pwa.py" in inicio  # app instalável (PR #17) continua
     assert texto.count("- type: web") == 1  # um serviço só: sem custo novo, mesmo disco
     assert "mountPath: /opt/render/project/src/dados" in texto
-
-
-def test_dockerfile_sobe_o_servidor_unico():
-    texto = (RAIZ / "Dockerfile").read_text(encoding="utf-8")
-    assert "servidor.py" in texto
-    assert "scripts/preparar_pwa.py" in texto
+    assert "streamlit run app.py" in (RAIZ / "Dockerfile").read_text(encoding="utf-8")

@@ -11,4 +11,4 @@ ENV FIELMORDOMO_DATA_DIR=/data
 RUN python scripts/preparar_pwa.py
 USER app
 EXPOSE 8501
-CMD ["sh", "-c", "python scripts/preparar_pwa.py; exec streamlit run servidor.py --server.port=8501 --server.address=0.0.0.0 --server.headless=true --browser.gatherUsageStats=false --server.fileWatcherType=none"]
+CMD ["sh", "-c", "python scripts/preparar_pwa.py; exec streamlit run app.py --server.port=8501 --server.address=0.0.0.0 --server.headless=true --browser.gatherUsageStats=false --server.fileWatcherType=none"]

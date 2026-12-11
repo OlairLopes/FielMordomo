@@ -146,13 +146,13 @@ def test_listar_ministerios_traz_o_plano(minacu):
 # ─── menu, sessao e painel da sede (itens 2 e 3) ──────────────────────
 
 def test_menu_so_mostra_painel_do_ministerio_para_a_sede(minacu):
-    import app
+    import sistema as app
     assert "ministerio" in app._paginas_igreja({"slug": "ad-minacu-sede"})
     assert "ministerio" not in app._paginas_igreja({"slug": "ad-minacu-vila"})
 
 
 def test_painel_do_ministerio_nao_e_liberavel_para_outros_usuarios():
-    import app
+    import sistema as app
     assert "ministerio" not in app.PAGINAS_LIBERAVEIS
 
 
