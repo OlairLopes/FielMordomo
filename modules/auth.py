@@ -1147,7 +1147,7 @@ def _login_gfc():
             "Grupo familiar de atuação",
             list(op_grupos.keys()),
             key=f"login_gfc_grupo_{slug_normalizado or 'sem_igreja'}",
-            help="Selecione o grupo familiar em que esta secretaria atuara.",
+            help="Selecione o grupo familiar em que esta secretaria atuará.",
         )
         grupo_dados = op_grupos.get(grupo_sel)
 

@@ -1871,7 +1871,7 @@ def _render_checkin(slug):
         col_d3.metric("Distância", f"{dist_massa:.0f} m")
 
         if dentro_massa:
-            st.success("Você esta dentro do raio do evento.")
+            st.success("Você está dentro do raio do evento.")
         else:
             st.warning(
                 f"Você está fora do raio ({int(evento.get('raio_metros', DEFAULT_RAIO_METROS))} m). "
