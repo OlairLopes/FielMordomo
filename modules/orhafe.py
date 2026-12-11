@@ -79,13 +79,13 @@ def _lideres_opcoes(df_lideres):
 def _metricas_chamadas(reunioes):
     if reunioes.empty:
         c1, c2, c3, c4 = st.columns(4)
-        c1.metric("Reunioes", 0)
+        c1.metric("Reuniões", 0)
         c2.metric("Presentes", 0)
         c3.metric("Visitantes", 0)
         c4.metric("Ofertas", _moeda(0))
         return
     c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Reunioes", int(reunioes["id_reuniao"].nunique()))
+    c1.metric("Reuniões", int(reunioes["id_reuniao"].nunique()))
     c2.metric("Presentes", int(reunioes["presentes"].fillna(0).max()))
     c3.metric("Visitantes", int(reunioes["visitantes"].fillna(0).sum()))
     c4.metric("Ofertas", _moeda(reunioes["ofertas"].fillna(0).sum()))
@@ -93,7 +93,7 @@ def _metricas_chamadas(reunioes):
 
 def _grafico_reunioes(reunioes):
     if reunioes.empty:
-        st.info("Sem reunioes no período selecionado.")
+        st.info("Sem reuniões no período selecionado.")
         return
     dados = reunioes.sort_values("data")
     fig = go.Figure()
@@ -300,7 +300,7 @@ def _resumo_lideres(reunioes, visitantes=None):
 
 def _grafico_totais_orhafe(titulo, dados):
     if not dados:
-        st.info("Sem dados para gerar o grafico.")
+        st.info("Sem dados para gerar o gráfico.")
         return
     df = pd.DataFrame(
         [{"Indicador": chave, "Total": valor} for chave, valor in dados.items()]
@@ -407,18 +407,18 @@ def _render_coordenadoras(slug):
 
 
 def _render_matriculas(slug):
-    st.markdown("### Matriculas")
+    st.markdown("### Matrículas")
     st.caption("Matricule participantes buscando diretamente no cadastro de membros.")
     op_membros, df_membros = _membros_opcoes(slug)
     with st.form("form_orhafe_matricula"):
         if not op_membros:
-            st.warning("Não há membros ativos disponíveis para matricula.")
+            st.warning("Não há membros ativos disponíveis para matrícula.")
             membro_label = None
         else:
             membro_label = st.selectbox("Membro", list(op_membros.keys()))
         c1, c2 = st.columns(2)
-        data_inicio = c1.date_input("Data de inicio", value=_hoje(), format="DD/MM/YYYY")
-        observacoes = c2.text_input("Observacoes")
+        data_inicio = c1.date_input("Data de início", value=_hoje(), format="DD/MM/YYYY")
+        observacoes = c2.text_input("Observações")
         if st.form_submit_button("Matricular", type="primary"):
             if not membro_label:
                 st.error("Selecione um membro.")
@@ -431,12 +431,12 @@ def _render_matriculas(slug):
                     data_inicio=data_inicio.isoformat(),
                     observacoes=observacoes,
                 )
-                st.success("Matricula salva.")
+                st.success("Matrícula salva.")
                 st.rerun()
 
     matriculas = listar_orhafe_matriculas(slug, incluir_inativas=True)
     if matriculas.empty:
-        st.info("Nenhuma matricula cadastrada.")
+        st.info("Nenhuma matrícula cadastrada.")
         return
     exibir = matriculas.copy()
     exibir["situacao_matricula"] = exibir["ativa"].map({1: "Ativa", 0: "Encerrada"})
@@ -454,9 +454,9 @@ def _render_matriculas(slug):
         f'{int(row["id_matricula"])} - {row["nome"]}': row
         for _, row in matriculas.iterrows()
     }
-    with st.expander("Editar matricula", expanded=False):
+    with st.expander("Editar matrícula", expanded=False):
         selecionada = st.selectbox(
-            "Matricula para editar",
+            "Matrícula para editar",
             ["Selecione"] + list(op_matriculas.keys()),
             key="editar_matricula_orhafe",
         )
@@ -467,17 +467,17 @@ def _render_matriculas(slug):
                 nome = c1.text_input("Nome", value=row.get("nome", ""))
                 telefone = c2.text_input("Telefone / WhatsApp", value=row.get("telefone", ""))
                 data_inicio = st.text_input(
-                    "Data de inicio",
+                    "Data de início",
                     value=str(row.get("data_inicio", "") or ""),
                     placeholder="Ex.: 26/06/2024 ou 26062024",
                 )
                 ativa = st.selectbox(
-                    "Situacao",
+                    "Situação",
                     ["Ativa", "Encerrada"],
                     index=0 if int(row.get("ativa", 1) or 0) == 1 else 1,
                 )
                 observacoes = st.text_area("Observações", value=row.get("observacoes", ""))
-                if st.form_submit_button("Atualizar matricula", type="primary"):
+                if st.form_submit_button("Atualizar matrícula", type="primary"):
                     salvar_orhafe_matricula(
                         slug,
                         nome,
@@ -488,7 +488,7 @@ def _render_matriculas(slug):
                         id_matricula=int(row["id_matricula"]),
                         ativa=ativa == "Ativa",
                     )
-                    st.success("Matricula atualizada.")
+                    st.success("Matrícula atualizada.")
                     st.rerun()
 
     ativas = matriculas[matriculas["ativa"] == 1]
@@ -498,7 +498,7 @@ def _render_matriculas(slug):
             for _, row in ativas.iterrows()
         ]
 
-        with st.expander("Encerrar matricula", expanded=False):
+        with st.expander("Encerrar matrícula", expanded=False):
             st.caption(
                 "Use esta opção para remover a matriculada das próximas chamadas "
                 "sem apagar o histórico de participação já registrado."
@@ -529,7 +529,7 @@ def _render_matriculas(slug):
                 )
                 st.rerun()
 
-        with st.expander("Excluir matricula sem histórico", expanded=False):
+        with st.expander("Excluir matrícula sem histórico", expanded=False):
             st.caption(
                 "A exclusão definitiva só deve ser usada para cadastro lançado por engano. "
                 "Se houver histórico, o sistema encerrará a matrícula em vez de apagar."
@@ -560,7 +560,7 @@ def _render_chamada(slug):
     st.markdown("### Chamada do Círculo de Oração")
     lideres = listar_orhafe_lideres(slug)
     if lideres.empty:
-        st.warning("Cadastre até 5 lideres na aba Configurações antes de registrar chamada.")
+        st.warning("Cadastre até 5 líderes na aba Configurações antes de registrar chamada.")
         return
     chamadas_salvas = listar_orhafe_reunioes(slug)
     modo = st.radio(
@@ -633,14 +633,14 @@ def _render_chamada(slug):
 
     matriculas = listar_orhafe_matriculas(slug, incluir_inativas=True)
     if matriculas.empty:
-        st.warning("Cadastre matriculas antes de registrar chamada.")
+        st.warning("Cadastre matrículas antes de registrar chamada.")
         return
 
     matriculas = _filtrar_matriculas_validas_na_data(matriculas, data_reuniao)
     if matriculas.empty:
         st.warning(
-            "Nenhuma matricula estava ativa na data desta chamada. "
-            "Verifique a data da reunião ou a data de inicio das matriculas."
+            "Nenhuma matrícula estava ativa na data desta chamada. "
+            "Verifique a data da reunião ou a data de início das matrículas."
         )
         return
 
@@ -678,8 +678,8 @@ def _render_chamada(slug):
 
     with st.form("form_orhafe_chamada"):
         c1, c2 = st.columns(2)
-        lider_label = c1.selectbox("Lider da chamada", lider_labels, index=lider_index)
-        tema = c2.text_input("Tema/assunto da oracao", value=tema_atual)
+        lider_label = c1.selectbox("Líder da chamada", lider_labels, index=lider_index)
+        tema = c2.text_input("Tema/assunto da oração", value=tema_atual)
         ofertas = st.number_input(
             "Ofertas",
             min_value=0.0,
@@ -781,13 +781,13 @@ def _render_relatorios(slug):
     reunioes = listar_orhafe_reunioes(slug, inicio.isoformat(), fim.isoformat())
     freq = relatorio_orhafe_frequencia(slug, inicio.isoformat(), fim.isoformat())
     visitantes = relatorio_orhafe_visitantes(slug, inicio.isoformat(), fim.isoformat())
-    st.markdown("#### Relatorio geral")
+    st.markdown("#### Relatório geral")
     if reunioes.empty:
         st.info("Nenhuma reunião registrada no período selecionado.")
     else:
         totais = _totais_reunioes(reunioes, freq, visitantes)
         c1, c2, c3, c4 = st.columns(4)
-        c1.metric("Total de reunioes", totais["Reunioes"])
+        c1.metric("Total de reuniões", totais["Reunioes"])
         c2.metric("Presentes no periodo", totais["Presentes"])
         c3.metric("Ausentes no periodo", totais["Ausentes"])
         c4.metric("Total de visitantes", totais["Visitantes"])
@@ -801,13 +801,13 @@ def _render_relatorios(slug):
             _indicadores_grafico_resumo(reunioes, visitantes=visitantes),
         )
 
-        st.markdown("#### Evolucao das reunioes")
+        st.markdown("#### Evolução das reuniões")
         _grafico_reunioes(reunioes)
 
-    st.markdown("#### Frequencia das matriculadas")
+    st.markdown("#### Frequência das matriculadas")
     _grafico_frequencia(freq)
 
-    with st.expander("Reunioes registradas", expanded=False):
+    with st.expander("Reuniões registradas", expanded=False):
         if reunioes.empty:
             st.info("Nenhuma reunião registrada no período.")
         else:
@@ -829,7 +829,7 @@ def _render_relatorios(slug):
                 hide_index=True,
             )
             st.download_button(
-                "Baixar reunioes CSV",
+                "Baixar reuniões CSV",
                 data=gerar_csv(reunioes),
                 file_name="orhafe_reunioes.csv",
                 mime="text/csv",
@@ -858,7 +858,7 @@ def _render_relatorios(slug):
 
 
 def _render_configuracoes(slug):
-    st.markdown("### Coordenadoras e lideres")
+    st.markdown("### Coordenadoras e líderes")
     coordenadoras = listar_orhafe_coordenadoras(slug, incluir_inativas=True)
     lideres = listar_orhafe_lideres(slug, incluir_inativos=True)
     op_membros, df_membros = _membros_opcoes(slug)
@@ -945,7 +945,7 @@ def _render_configuracoes(slug):
                     nome = c1.text_input("Nome", value=row.get("nome", ""))
                     telefone = c2.text_input("Telefone / WhatsApp", value=row.get("telefone", ""))
                     c3, c4 = st.columns(2)
-                    funcao = c3.text_input("Funcao", value=row.get("funcao", "Coordenadora"))
+                    funcao = c3.text_input("Função", value=row.get("funcao", "Coordenadora"))
                     ordem = c4.number_input(
                         "Ordem",
                         min_value=1,
@@ -954,7 +954,7 @@ def _render_configuracoes(slug):
                         step=1,
                     )
                     ativa = st.selectbox(
-                        "Situacao",
+                        "Situação",
                         ["Ativa", "Inativa"],
                         index=0 if int(row.get("ativa", 1) or 0) == 1 else 1,
                     )
@@ -983,7 +983,7 @@ def _render_configuracoes(slug):
 
     with st.expander("Cadastrar lider", expanded=lideres.empty):
         if len(lideres[lideres["ativo"] == 1]) >= 5:
-            st.info("Já existem 5 lideres ativos. Inative ou edite uma antes de cadastrar outro.")
+            st.info("Já existem 5 líderes ativos. Inative ou edite uma antes de cadastrar outro.")
         with st.form("form_orhafe_lider"):
             modo_lider = st.radio(
                 "Origem da lider",
@@ -1000,7 +1000,7 @@ def _render_configuracoes(slug):
                     st.warning("Não há membros ativos disponíveis no cadastro.")
                 else:
                     membro_label = st.selectbox(
-                        "Lider",
+                        "Líder",
                         list(op_membros.keys()),
                         help="A lista traz somente membros ativos cadastrados.",
                         key="lider_membro_orhafe",
@@ -1042,11 +1042,11 @@ def _render_configuracoes(slug):
                         ativo=True,
                         observacoes=observacoes,
                     )
-                    st.success("Lider salva.")
+                    st.success("Líder salva.")
                     st.rerun()
 
     if not lideres.empty:
-        st.markdown("#### Lideres cadastradas")
+        st.markdown("#### Líderes cadastradas")
         st.dataframe(
             lideres[["id_cadastro", "nome", "telefone", "funcao", "ordem", "ativo", "observacoes"]],
             use_container_width=True,
@@ -1058,7 +1058,7 @@ def _render_configuracoes(slug):
                 for _, row in lideres.iterrows()
             }
             selecionada = st.selectbox(
-                "Lider",
+                "Líder",
                 ["Selecione"] + list(op_lider.keys()),
                 key="editar_lider_orhafe",
             )
@@ -1069,7 +1069,7 @@ def _render_configuracoes(slug):
                     nome = c1.text_input("Nome", value=row.get("nome", ""))
                     telefone = c2.text_input("Telefone / WhatsApp", value=row.get("telefone", ""))
                     c3, c4 = st.columns(2)
-                    funcao = c3.text_input("Funcao", value=row.get("funcao", "Lider"))
+                    funcao = c3.text_input("Função", value=row.get("funcao", "Lider"))
                     ordem = c4.number_input(
                         "Ordem",
                         min_value=1,
@@ -1078,7 +1078,7 @@ def _render_configuracoes(slug):
                         step=1,
                     )
                     ativo = st.selectbox(
-                        "Situacao",
+                        "Situação",
                         ["Ativa", "Inativa"],
                         index=0 if int(row.get("ativo", 1) or 0) == 1 else 1,
                     )
@@ -1095,14 +1095,14 @@ def _render_configuracoes(slug):
                             observacoes=observacoes,
                             id_lider=int(row["id_lider"]),
                         )
-                        st.success("Lider atualizada.")
+                        st.success("Líder atualizada.")
                         st.rerun()
                 if confirmar_exclusao(
                     f"excluir_lider_orhafe_{int(row['id_lider'])}",
                     "Excluir ou inativar lider selecionada",
                 ):
                     removida = excluir_orhafe_lider(slug, int(row["id_lider"]))
-                    st.success("Lider excluída." if removida else "Lider inativada porque possui histórico.")
+                    st.success("Líder excluída." if removida else "Líder inativada porque possui histórico.")
                     st.rerun()
 
 
@@ -1140,9 +1140,9 @@ def _render_secretarias(slug):
                 )
                 nome = row_membro.get("nome", "")
                 telefone = row_membro.get("telefone", "")
-            usuario = st.text_input("Usuario")
+            usuario = st.text_input("Usuário")
             c3, c4 = st.columns(2)
-            senha = c3.text_input("PIN de 4 digitos", type="password", max_chars=4)
+            senha = c3.text_input("PIN de 4 dígitos", type="password", max_chars=4)
             perfil_rotulo = c4.selectbox(
                 "Perfil",
                 ["Secretaria de chamada", "Secretaria geral"],
@@ -1201,9 +1201,9 @@ def _render_secretarias(slug):
     with st.form(f"form_editar_secretaria_orhafe_{id_secretaria}"):
         c1, c2 = st.columns(2)
         nome = c1.text_input("Nome", value=row["nome"])
-        usuario = c2.text_input("Usuario", value=row["usuario"])
+        usuario = c2.text_input("Usuário", value=row["usuario"])
         c3, c4 = st.columns(2)
-        senha = c3.text_input("Novo PIN de 4 digitos", type="password", max_chars=4)
+        senha = c3.text_input("Novo PIN de 4 dígitos", type="password", max_chars=4)
         perfil_rotulo = c4.selectbox(
             "Perfil",
             ["Secretaria de chamada", "Secretaria geral"],
@@ -1214,7 +1214,7 @@ def _render_secretarias(slug):
         telefone = c5.text_input("Telefone / WhatsApp", value=row.get("telefone", ""))
         email = c6.text_input("E-mail", value=row.get("email", ""))
         situacao = st.selectbox(
-            "Situacao",
+            "Situação",
             ["Ativo", "Inativo"],
             index=0 if row.get("situacao") == "Ativo" else 1,
         )
@@ -1255,7 +1255,7 @@ def render():
     st.caption("Gestão de matrículas, chamadas, visitantes, líderes e relatórios do ministério de oração.")
     slug = slug_da_sessao()
     if not slug:
-        st.error("Sessão invalida. Faça login novamente.")
+        st.error("Sessão inválida. Faça login novamente.")
         return
 
     _render_coordenadoras(slug)
@@ -1276,9 +1276,9 @@ def render():
 
     abas = [
         "Chamada",
-        "Matriculas",
-        "Relatorios",
-        "Coordenadoras e lideres",
+        "Matrículas",
+        "Relatórios",
+        "Coordenadoras e líderes",
     ]
     if modo != "secretaria_orhafe" or secretaria.get("perfil") == "geral":
         abas.append("Secretarias")

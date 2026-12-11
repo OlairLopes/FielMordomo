@@ -322,8 +322,8 @@ def _renderizar_historico_membro(slug, id_cadastro, congregacao_padrao):
     """Aba de historico do membro: registra e lista marcos e movimentacoes
     (conversao, batismo, consagracoes, transferencias, desligamentos, etc.)."""
     st.caption(
-        "Registre os marcos e movimentacoes do membro na igreja: conversao, "
-        "batismo, consagracoes, transferencias, desligamentos, etc."
+        "Registre os marcos e movimentações do membro na igreja: conversão, "
+        "batismo, consagrações, transferências, desligamentos, etc."
     )
 
     with st.expander("➕ Adicionar ocorrencia", expanded=False):
@@ -341,17 +341,17 @@ def _renderizar_historico_membro(slug, id_cadastro, congregacao_padrao):
             )
         with col_tipo:
             escolha_tipo = st.selectbox(
-                "Tipo de ocorrencia",
+                "Tipo de ocorrência",
                 list(opcoes_tipo.keys()),
                 key=f"chist_tipo_{id_cadastro}",
             )
         codigo_sel, ocorrencia_sel, categoria_sel = opcoes_tipo[escolha_tipo]
 
         localidade_hist = st.text_input(
-            "Localidade / Congregacao",
+            "Localidade / Congregação",
             value=congregacao_padrao,
             key=f"chist_local_{id_cadastro}",
-            help="Congregacao ou igreja relacionada a esta ocorrencia.",
+            help="Congregação ou igreja relacionada a esta ocorrência.",
         )
         observacao_hist = st.text_area(
             "Observação (opcional)",
@@ -360,7 +360,7 @@ def _renderizar_historico_membro(slug, id_cadastro, congregacao_padrao):
         )
 
         if st.button(
-            "💾 Salvar ocorrencia",
+            "💾 Salvar ocorrência",
             type="primary",
             use_container_width=True,
             key=f"chist_salvar_{id_cadastro}",
@@ -378,9 +378,9 @@ def _renderizar_historico_membro(slug, id_cadastro, congregacao_padrao):
                 )
             except Exception as exc:
                 logging.exception("cadastros._renderizar_historico_membro: erro tratado")
-                st.error(f"Nao foi possivel salvar a ocorrencia: {exc}")
+                st.error(f"Não foi possível salvar a ocorrência: {exc}")
             else:
-                st.toast("✅ Ocorrencia registrada!")
+                st.toast("✅ Ocorrência registrada!")
                 st.rerun()
 
     st.divider()
@@ -438,14 +438,14 @@ def _renderizar_historico_membro(slug, id_cadastro, congregacao_padrao):
             if st.button(
                 "🗑️",
                 key=f"chist_del_{id_hist}",
-                help="Excluir esta ocorrencia",
+                help="Excluir esta ocorrência",
             ):
                 st.session_state[f"chist_confirmar_del_{id_hist}"] = True
                 st.rerun()
 
         if st.session_state.get(f"chist_confirmar_del_{id_hist}"):
             st.warning(
-                f"Confirma a exclusão da ocorrencia "
+                f"Confirma a exclusão da ocorrência "
                 f"**{ocorrencia_txt}** de {data_fmt}?"
             )
             cc1, cc2 = st.columns(2)
@@ -460,10 +460,10 @@ def _renderizar_historico_membro(slug, id_cadastro, congregacao_padrao):
                         _excluir_historico(slug, id_hist)
                     except Exception as exc:
                         logging.exception("cadastros._renderizar_historico_membro: erro tratado")
-                        st.error(f"Nao foi possivel excluir: {exc}")
+                        st.error(f"Não foi possível excluir: {exc}")
                     else:
                         st.session_state.pop(f"chist_confirmar_del_{id_hist}", None)
-                        st.toast("Ocorrencia excluída.")
+                        st.toast("Ocorrência excluída.")
                         st.rerun()
             with cc2:
                 if st.button(
@@ -645,7 +645,7 @@ def modal_excluir_cadastro(slug, sel):
         return
 
     st.warning(
-        f"Voce esta prestes a excluir:\n\n"
+        f"Você está prestes a excluir:\n\n"
         f"**{nome}** ({_rotulo_tipo_cadastro(tipo)})\n\n"
         f"Esta ação **não pode ser desfeita**."
     )
@@ -822,7 +822,7 @@ def _ficha_cadastro(slug, plano, p_info, congregacao_fixa, bloqueado, limite, re
             except ValueError:
                 dn_value = None
             dt_nasc = st.date_input(
-                "Data nasc." if tipo == "Membro" else "Fundacao",
+                "Data nasc." if tipo == "Membro" else "Fundação",
                 value=dn_value,
                 format="DD/MM/YYYY",
                 key=kp + "dn",
@@ -845,7 +845,7 @@ def _ficha_cadastro(slug, plano, p_info, congregacao_fixa, bloqueado, limite, re
                 funcao_atual = "" if novo else _val(registro, "funcao")
                 idx_funcao = FUNCOES.index(funcao_atual) if funcao_atual in FUNCOES else 0
                 funcao = st.selectbox(
-                    "Funcao", FUNCOES, index=idx_funcao, key=kp + "funcao",
+                    "Função", FUNCOES, index=idx_funcao, key=kp + "funcao",
                     disabled=somente_leitura,
                 )
             else:
@@ -854,13 +854,13 @@ def _ficha_cadastro(slug, plano, p_info, congregacao_fixa, bloqueado, limite, re
             sit_opc = ["Ativo", "Inativo"]
             sit_atual = "Ativo" if novo else (_val(registro, "situacao") or "Ativo")
             sit = st.selectbox(
-                "Situacao", sit_opc,
+                "Situação", sit_opc,
                 index=sit_opc.index(sit_atual) if sit_atual in sit_opc else 0,
                 key=kp + "sit", disabled=somente_leitura,
             )
 
         st.text_input(
-            "Congregacao", value=congregacao_fixa, disabled=True,
+            "Congregação", value=congregacao_fixa, disabled=True,
             key=kp + "cong",
             help="Definida automaticamente pelo identificador da igreja logada.",
         )
@@ -1184,15 +1184,15 @@ def render():
     congregacao_fixa = _congregacao_da_sessao(slug, igreja)
 
     # ─── Pre-cadastros pendentes (mantido como expander) ────────────
-    with st.expander("Pre-cadastros pendentes", expanded=False):
+    with st.expander("Pré-cadastros pendentes", expanded=False):
         try:
             pre = listar_pre_cadastros_membros(slug, "Pendente")
         except Exception:
             logging.exception("cadastros.render: erro tratado")
             pre = pd.DataFrame()
-            st.error("Não foi possível carregar os pre-cadastros.")
+            st.error("Não foi possível carregar os pré-cadastros.")
         if pre.empty:
-            st.info("Nenhum pre-cadastro pendente.")
+            st.info("Nenhum pré-cadastro pendente.")
         else:
             exibir_pre = pre.copy()
             exibir_pre["cpf"] = exibir_pre["cpf"].apply(_formatar_cpf)
@@ -1211,7 +1211,7 @@ def render():
                 for _, row in pre.iterrows()
             }
             selecionado_pre = st.selectbox(
-                "Selecionar pre-cadastro",
+                "Selecionar pré-cadastro",
                 ["Selecione"] + list(op_pre.keys()),
                 key="sel_pre_cadastro",
             )
@@ -1325,9 +1325,9 @@ def render():
     _painel_cadastros(slug, df, plano, p_info, congregacao_fixa, bloqueado, limite)
 
     # ─── Imprimir formulario (mantido como expander) ────────────────
-    with st.expander("🖨️ Imprimir formulario de cadastro de membro", expanded=False):
+    with st.expander("🖨️ Imprimir formulário de cadastro de membro", expanded=False):
         tipo_formulario = st.radio(
-            "Tipo de formulario",
+            "Tipo de formulário",
             ["Em branco", "Preenchido com dados de um membro"],
             horizontal=True,
             key="tipo_formulario_impressao_membro",
@@ -1353,7 +1353,7 @@ def render():
             html_form = _gerar_html_formulario_membro(row_imp, igreja, slug)
             st.iframe(html_form, height=760)
             st.download_button(
-                "Baixar formulario em branco HTML",
+                "Baixar formulário em branco HTML",
                 data=html_form,
                 file_name="formulario_cadastro_membro_em_branco.html",
                 mime="text/html",
@@ -1369,7 +1369,7 @@ def render():
             )
 
             if df_membros.empty:
-                st.info("Nenhum membro cadastrado para impressao.")
+                st.info("Nenhum membro cadastrado para impressão.")
             else:
                 df_membros = df_membros.sort_values("nome")
                 op_membros = {
@@ -1390,7 +1390,7 @@ def render():
                     + ".html"
                 )
                 st.download_button(
-                    "Baixar formulario HTML",
+                    "Baixar formulário HTML",
                     data=html_form,
                     file_name=nome_arquivo,
                     mime="text/html",

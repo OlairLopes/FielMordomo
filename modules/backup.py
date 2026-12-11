@@ -108,8 +108,8 @@ def _restaurar_upload(slug):
 def _render_restauracao(slug):
     st.markdown("#### Restaurar backup")
     st.warning(
-        "A restauracao substitui os dados atuais desta congregacao. "
-        "O sistema cria uma copia preventiva antes da substituicao."
+        "A restauração substitui os dados atuais desta congregação. "
+        "O sistema cria uma copia preventiva antes da substituição."
     )
     arquivo = st.file_uploader(
         "Selecione um backup ZIP ou banco SQLite",
@@ -123,7 +123,7 @@ def _render_restauracao(slug):
     if nome and dados:
         st.info(f"Arquivo carregado: {nome} ({len(dados) / 1024:.1f} KB)")
     confirmar = st.checkbox(
-        "Confirmo que desejo substituir os dados atuais desta congregacao.",
+        "Confirmo que desejo substituir os dados atuais desta congregação.",
         key=_sk("confirmar", slug),
     )
     if not solicitar_autorizacao(_sk("restaurar", slug), "restaurar o backup"):
@@ -154,7 +154,7 @@ def _render_resumo(slug):
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("Membros", membros)
     c2.metric("Fornecedores", fornecedores)
-    c3.metric("Lancamentos", len(lancamentos))
+    c3.metric("Lançamentos", len(lancamentos))
     c4.metric("Resultado registrado", formatar_moeda(entradas - saidas))
 
 
@@ -163,26 +163,26 @@ def _render_backup_automatico(slug, plano):
     if not tem_backup_automatico(plano):
         st.caption(
             f"O plano {p_info['nome']} possui backup manual. "
-            "Backups automaticos diarios estao disponíveis nos planos Profissional e Premium."
+            "Backups automáticos diários estão disponíveis nos planos Profissional e Premium."
         )
         return
 
-    st.markdown("#### Backup automatico")
+    st.markdown("#### Backup automático")
     backups = listar_backups_automaticos(slug)
     if not backups:
         st.info(
-            f"Seu plano inclui backup automatico diario (gerado por volta das "
-            f"{HORA_EXECUCAO}h, horario de Brasilia). Ainda não foi gerado o "
-            "primeiro backup automatico desta igreja."
+            f"Seu plano inclui backup automático diário (gerado por volta das "
+            f"{HORA_EXECUCAO}h, horário de Brasília). Ainda não foi gerado o "
+            "primeiro backup automático desta igreja."
         )
         return
 
     ultimo_ts, _ = backups[0]
     st.success(
-        f"Backup automatico ativo. Ultimo backup: "
-        f"{ultimo_ts.strftime('%d/%m/%Y %H:%M')} (horario de Brasilia)."
+        f"Backup automático ativo. Último backup: "
+        f"{ultimo_ts.strftime('%d/%m/%Y %H:%M')} (horário de Brasília)."
     )
-    with st.expander(f"Backups automaticos recentes ({len(backups)})", expanded=False):
+    with st.expander(f"Backups automáticos recentes ({len(backups)})", expanded=False):
         for ts, arquivo in backups:
             c_data, c_baixar = st.columns([3, 1])
             c_data.caption(ts.strftime("%d/%m/%Y %H:%M"))
@@ -198,13 +198,13 @@ def _render_backup_automatico(slug, plano):
 def render():
     slug = slug_da_sessao()
     if not slug:
-        st.error("Sessão invalida. Faça login novamente.")
+        st.error("Sessão inválida. Faça login novamente.")
         return
     igreja = st.session_state.get("igreja", {})
     plano = igreja.get("plano", "basico") if isinstance(igreja, dict) else "basico"
     cabecalho_modulo("Backup de dados")
 
-    st.caption("Exporte ou restaure os dados isolados desta congregacao.")
+    st.caption("Exporte ou restaure os dados isolados desta congregação.")
     _render_resumo(slug)
     st.divider()
     _render_download(slug)

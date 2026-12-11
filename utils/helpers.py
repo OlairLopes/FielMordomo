@@ -198,7 +198,7 @@ def confirmar_exclusao(key: str, label: str) -> bool:
     if st.button(label, key=key, type="secondary"):
         st.session_state[flag] = True
     if st.session_state.get(flag):
-        st.warning("Tem certeza? Esta acao nao pode ser desfeita.")
+        st.warning("Tem certeza? Esta ação não pode ser desfeita.")
         c1, c2 = st.columns(2)
         with c1:
             if st.button("Sim, excluir", key=f"{key}_sim", type="primary"):
@@ -228,7 +228,7 @@ def solicitar_autorizacao(key: str, acao: str = "continuar") -> bool:
 
     st.info("Digite a senha da igreja para autorizar esta ação.")
     senha = st.text_input(
-        "Senha de autorizacao",
+        "Senha de autorização",
         type="password",
         key=f"senha_auth_{key}",
         placeholder="Digite sua senha...",

@@ -399,7 +399,7 @@ def _mensagem_escala(slug, row, nome, funcao):
 def _botao_whatsapp(label, telefone, mensagem, key):
     link = _link_whatsapp(telefone, mensagem)
     if not link:
-        st.caption(f"{label}: informe um WhatsApp valido para gerar o aviso.")
+        st.caption(f"{label}: informe um WhatsApp válido para gerar o aviso.")
         return
     st.markdown(
         '<style>.ebd-botao-whatsapp{display:inline-block;padding:0.55rem 0.85rem;border-radius:10px;'
@@ -467,9 +467,9 @@ def _metricas_ebd(resumo, aulas):
     freq = (presencas / (presencas + faltas) * 100) if (presencas + faltas) else 0
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("Classes acompanhadas", classes)
-    c2.metric("Alunos no relatorio", alunos)
+    c2.metric("Alunos no relatório", alunos)
     c3.metric("Aulas registradas", qtd_aulas)
-    c4.metric("Frequencia media", _pct(freq))
+    c4.metric("Frequência media", _pct(freq))
 
 
 def _grafico_frequencia_classes(resumo, cores_classes=None, key=None):
@@ -595,7 +595,7 @@ def _dispositivo_movel():
 
 def _grafico_totais_ebd(titulo, dados, modo="Total", altura=None, key=None, responsivo_mobile=False):
     if not dados:
-        st.info("Sem dados para gerar o grafico.")
+        st.info("Sem dados para gerar o gráfico.")
         return
     df = pd.DataFrame(
         [{"Indicador": chave, modo: valor} for chave, valor in dados.items()]
@@ -706,7 +706,7 @@ def _seletor_cores_classes(slug, classes):
 
 def _grafico_comparativo_classes_ebd(titulo, aulas, cores_classes=None, key=None):
     if aulas.empty:
-        st.info("Sem dados para gerar o grafico.")
+        st.info("Sem dados para gerar o gráfico.")
         return
 
     linhas = []
@@ -724,7 +724,7 @@ def _grafico_comparativo_classes_ebd(titulo, aulas, cores_classes=None, key=None
 
     df = pd.DataFrame(linhas)
     if df.empty:
-        st.info("Sem dados para gerar o grafico.")
+        st.info("Sem dados para gerar o gráfico.")
         return
 
     altura = max(460, min(820, 72 * df["Indicador"].nunique() + 220))
@@ -940,10 +940,10 @@ def _selecionar_pessoa_escala(
         nome = str(row.get("nome", "") or "")
         telefone = str(row.get("telefone", "") or "")
         funcao = str(row.get("funcao", "") or "")
-        st.caption(f"Funcao preenchida pelo cadastro: {funcao or 'sem funcao informada'}")
+        st.caption(f"Função preenchida pelo cadastro: {funcao or 'sem funcao informada'}")
         return nome, telefone, funcao
     if origem == "Buscar no cadastro de membros":
-        st.warning("Não há membros ativos cadastrados. Use a insercao manual.")
+        st.warning("Não há membros ativos cadastrados. Use a inserção manual.")
     c1, c2 = st.columns(2)
     nome = c1.text_input(
         f"{titulo} - nome manual",
@@ -1005,7 +1005,7 @@ def _importar_escala_planilha(slug, arquivo, df_classes):
             planilha = pd.read_excel(arquivo)
     except Exception as exc:
         logging.exception("ebd._importar_escala_planilha: erro tratado")
-        st.error(f"Nao foi possivel ler a planilha: {exc}")
+        st.error(f"Não foi possível ler a planilha: {exc}")
         return
 
     if planilha.empty:
@@ -1099,7 +1099,7 @@ def _importar_escala_planilha(slug, arquivo, df_classes):
     if salvas:
         st.success(f"{salvas} escala(s) importada(s) com sucesso.")
     if erros:
-        st.warning("Algumas linhas nao puderam ser importadas:")
+        st.warning("Algumas linhas não puderam ser importadas:")
         st.code("\n".join(erros))
     if salvas:
         st.rerun()
@@ -1323,7 +1323,7 @@ def _render_classes(slug):
         with st.form("form_ebd_classe"):
             nome = st.text_input("Nome da classe", value=row.get("nome", ""))
             c1, c2, c3 = st.columns(3)
-            faixa = c1.text_input("Faixa etaria", value=row.get("faixa_etaria", ""))
+            faixa = c1.text_input("Faixa etária", value=row.get("faixa_etaria", ""))
             professor = c2.text_input("Professor principal", value=row.get("professor_principal", ""))
             sala = c3.text_input("Sala/local", value=row.get("sala", ""))
             ativa = st.checkbox("Classe ativa", value=bool(row.get("ativa", 1)))
@@ -1604,7 +1604,7 @@ def _render_chamada(slug, id_classe_fixo=None):
     except Exception as exc:
         logging.exception("ebd._render_chamada: erro tratado")
         st.error(
-            "Nao foi possivel carregar a chamada da Escola Bíblica. "
+            "Não foi possível carregar a chamada da Escola Bíblica. "
             f"Tipo do erro: {type(exc).__name__}. Detalhe: {exc}"
         )
 
@@ -1751,8 +1751,8 @@ def _render_chamada_conteudo(slug, id_classe_fixo=None):
 
     if matriculas.empty:
         st.warning(
-            "Nenhuma matricula estava ativa na data desta chamada. "
-            "Abaixo estao as matriculas encontradas para esta classe e a situação delas nesta data."
+            "Nenhuma matrícula estava ativa na data desta chamada. "
+            "Abaixo estão as matrículas encontradas para esta classe e a situação delas nesta data."
         )
         st.caption(f"Data selecionada para a chamada: {_fmt_data(data_aula)}")
         st.dataframe(
@@ -1813,7 +1813,7 @@ def _render_chamada_conteudo(slug, id_classe_fixo=None):
         tema = c1.text_input("Tema da aula", value=tema_atual)
         professor = c2.text_input("Professor", value=professor_atual)
 
-        st.caption("Marque os alunos presentes. Alunos desmarcados serao contabilizados como falta.")
+        st.caption("Marque os alunos presentes. Alunos desmarcados serão contabilizados como falta.")
         dados = matriculas[["id_matricula", "nome_aluno"]].copy()
         if acao_presencas == "Marcar todos":
             dados["presente"] = True
@@ -1919,7 +1919,7 @@ def _estilo_sombra_graficos():
 
 def _render_relatorios(slug):
     _estilo_sombra_graficos()
-    st.markdown("### Relatorios da Escola Bíblica")
+    st.markdown("### Relatórios da Escola Bíblica")
     c1, c2 = st.columns(2)
     inicio = c1.date_input("Data inicial", value=_inicio_mes(), key="ebd_rel_ini", format="DD/MM/YYYY")
     fim = c2.date_input("Data final", value=_hoje(), key="ebd_rel_fim", format="DD/MM/YYYY")
@@ -1938,14 +1938,14 @@ def _render_relatorios(slug):
     cores_classes_salvas = _mapa_cores_classes(classes_periodo, _carregar_cores_classes(slug))
 
     tab_classe, tab_frequencia, tab_professores, tab_geral = st.tabs(
-        ["Relatorio por classe", "Frequencia por classe", "Desempenho dos professores", "Relatorio geral"]
+        ["Relatório por classe", "Frequência por classe", "Desempenho dos professores", "Relatório geral"]
     )
 
     with tab_classe:
         if aulas.empty:
             st.info("Nenhuma aula registrada no período selecionado.")
         else:
-            st.markdown("#### Grafico por classe")
+            st.markdown("#### Gráfico por classe")
             classe_escolhida = st.selectbox(
                 "Escolha a classe",
                 ["Todas as classes"] + classes_periodo,
@@ -1954,7 +1954,7 @@ def _render_relatorios(slug):
             if classe_escolhida == "Todas as classes":
                 st.caption(
                     "Comparativo por sala. Quando uma sala possui mais de uma chamada "
-                    "no período, o grafico apresenta a media por chamada daquela sala."
+                    "no período, o gráfico apresenta a media por chamada daquela sala."
                 )
                 cores_classes = _seletor_cores_classes(slug, classes_periodo)
                 _grafico_comparativo_classes_ebd(
@@ -1980,7 +1980,7 @@ def _render_relatorios(slug):
                 resumo_classe_escolhida = resumo[resumo["classe"].astype(str) == classe_escolhida]
                 cores_classes = cores_classes_salvas
 
-            st.markdown("##### Percentual de frequencia")
+            st.markdown("##### Percentual de frequência")
             _grafico_frequencia_classes(
                 resumo_classe_escolhida,
                 cores_classes=cores_classes,
@@ -1988,7 +1988,7 @@ def _render_relatorios(slug):
             )
 
     with tab_frequencia:
-        st.markdown("#### Frequencia por classe")
+        st.markdown("#### Frequência por classe")
         _grafico_frequencia_classes(
             resumo, cores_classes=cores_classes_salvas, key="ebd_grafico_frequencia_aba_frequencia"
         )
@@ -2026,7 +2026,7 @@ def _render_relatorios(slug):
     with tab_professores:
         st.markdown("#### Desempenho dos professores")
         st.caption(
-            "O indice de desempenho pondera a frequência dos alunos pela quantidade de aulas "
+            "O índice de desempenho pondera a frequência dos alunos pela quantidade de aulas "
             "ministradas por cada professor, para que professores com poucos registros não "
             "fiquem em vantagem ou desvantagem injusta frente aos que ministraram mais aulas "
             "no período."
@@ -2083,10 +2083,10 @@ def _render_relatorios(slug):
         else:
             modo_geral = "Média ponderada"
             totais = _totais_aulas(aulas, media=True, por_semana=True)
-            st.markdown("#### Relatorio geral")
+            st.markdown("#### Relatório geral")
             st.caption(
                 "Matriculados, presentes, ausentes, assistentes, biblias, revistas e "
-                "harpas somam todas as classes e sao divididos pela quantidade de "
+                "harpas somam todas as classes e são divididos pela quantidade de "
                 "domingos com aula no periodo (media ponderada). Visitantes e ofertas "
                 "somam o valor total do periodo. Chamadas consideradas: "
                 f"{int(aulas['id_aula'].nunique())}."
@@ -2103,7 +2103,7 @@ def _render_relatorios(slug):
             c7.metric("Harpas", _valor_grafico_ebd("Harpas", totais["Harpas"]))
             c8.metric("Ofertas", _moeda(totais["Ofertas"]))
 
-            st.markdown("#### Grafico geral da Escola Bíblica")
+            st.markdown("#### Gráfico geral da Escola Bíblica")
             _grafico_totais_ebd(
                 "Resumo geral da Escola Bíblica",
                 totais,
@@ -2120,7 +2120,7 @@ def _render_relatorios(slug):
             resumo_geral_freq = pd.DataFrame(
                 [{"classe": "Escola Bíblica", "frequencia_pct": freq_geral_pct}]
             )
-            st.markdown("##### Percentual de frequencia geral")
+            st.markdown("##### Percentual de frequência geral")
             _grafico_frequencia_classes(resumo_geral_freq, key="ebd_grafico_frequencia_geral")
 
 
@@ -2321,7 +2321,7 @@ def _render_professores_classe_editar(slug, quadro, id_classe_contexto, funcoes_
         telefone_edit = st.text_input("WhatsApp", value=str(linha.get("telefone", "") or ""))
         if len(funcoes_disponiveis) > 1:
             funcao_edit = st.radio(
-                "Funcao",
+                "Função",
                 funcoes_disponiveis,
                 horizontal=True,
                 index=funcoes_disponiveis.index(linha["funcao"]) if linha["funcao"] in funcoes_disponiveis else 0,
@@ -2364,9 +2364,9 @@ def _render_professores_classe_excluir(slug, opcoes_item):
 def _render_professores_classe(slug, df_classes):
     st.caption(
         "Cadastre o quadro fixo de professores de cada classe (recomendado: 4 "
-        "titulares por classe) para a geracao automatica dividir as aulas de "
-        "forma equilibrada entre eles. Cadastre tambem o rodizio de "
-        "superintendentes, valido para toda a Escola Biblica em cada data."
+        "titulares por classe) para a geração automática dividir as aulas de "
+        "forma equilibrada entre eles. Cadastre também o rodízio de "
+        "superintendentes, válido para toda a Escola Bíblica em cada data."
     )
     opcoes_contexto = {"Superintendentes (toda a Escola Biblica)": None}
     if not df_classes.empty:
@@ -2402,7 +2402,7 @@ def _render_professores_classe(slug, df_classes):
     ):
         if len(funcoes_disponiveis) > 1:
             funcao = st.radio(
-                "Funcao", funcoes_disponiveis, horizontal=True, key="prof_classe_funcao_add"
+                "Função", funcoes_disponiveis, horizontal=True, key="prof_classe_funcao_add"
             )
         else:
             funcao = funcoes_disponiveis[0]
@@ -2546,13 +2546,13 @@ def _render_gerar_escala_automatica(slug, df_classes):
 
     op_classes = _classes_opcoes(df_classes)
     classes_escolhidas = st.multiselect(
-        "Classes incluidas na geracao",
+        "Classes incluidas na geração",
         list(op_classes.keys()),
         default=list(op_classes.keys()),
         key="gerar_escala_classes",
     )
     incluir_superintendente = st.checkbox(
-        "Incluir rodizio de superintendentes (um por data, para toda a escola)",
+        "Incluir rodízio de superintendentes (um por data, para toda a escola)",
         value=True,
         key="gerar_escala_incluir_superintendente",
     )
@@ -2577,12 +2577,12 @@ def _render_gerar_escala_automatica(slug, df_classes):
 
     if not plano:
         st.info(
-            "Nada para gerar: todas as datas do periodo ja possuem escala, ou "
+            "Nada para gerar: todas as datas do periodo já possuem escala, ou "
             "nenhuma classe selecionada tem professores cadastrados."
         )
         return
 
-    st.markdown(f"##### Previa: {len(plano)} aula(s) serao criadas")
+    st.markdown(f"##### Prévia: {len(plano)} aula(s) serão criadas")
     previa = pd.DataFrame([
         {
             "Data": _fmt_data(item["data"]),
@@ -2625,7 +2625,7 @@ def _render_escala(slug):
         op_classes.update(_classes_opcoes(df_classes))
 
     tab_nova, tab_consulta, tab_professores, tab_gerar, tab_avisos = st.tabs(
-        ["Nova escala", "Consultar / editar", "Professores por classe", "Gerar automatica", "Avisos"]
+        ["Nova escala", "Consultar / editar", "Professores por classe", "Gerar automática", "Avisos"]
     )
 
     with tab_professores:
@@ -2658,11 +2658,11 @@ def _render_escala(slug):
             st.caption("Os campos abaixo so tem efeito se a opção acima estiver marcada.")
             c3, c4 = st.columns(2)
             intervalo_label = c3.selectbox(
-                "Intervalo entre repeticoes",
+                "Intervalo entre repetições",
                 ["Semanal (7 dias)", "Quinzenal (14 dias)", "Mensal (28 dias)"],
             )
             repeticoes = c4.number_input(
-                "Quantas datas seguidas (alem da data acima)",
+                "Quantas datas seguidas (além da data acima)",
                 min_value=1,
                 max_value=24,
                 value=4,
@@ -2708,20 +2708,20 @@ def _render_escala(slug):
         with st.expander("Importar escala do Excel"):
             st.caption(
                 "Colunas aceitas: data, classe, professor, telefone_professor, funcao_professor, "
-                "superintendente, telefone_superintendente, auxiliar, telefone_auxiliar, tema e observacoes."
+                "superintendente, telefone_superintendente, auxiliar, telefone_auxiliar, tema e observações."
             )
             arquivo = st.file_uploader(
                 "Selecione a planilha",
                 type=["xlsx", "xls", "csv"],
                 key="escala_importacao_excel",
-                help="As colunas obrigatorias sao: data e professor.",
+                help="As colunas obrigatorias são: data e professor.",
             )
             if arquivo is not None and st.button("Importar planilha", type="primary"):
                 _importar_escala_planilha(slug, arquivo, df_classes)
 
     with tab_consulta:
         c1, c2, c3, c4 = st.columns(4)
-        inicio = c1.date_input("Inicio da escala", value=_inicio_mes(), key="escala_ini", format="DD/MM/YYYY")
+        inicio = c1.date_input("Início da escala", value=_inicio_mes(), key="escala_ini", format="DD/MM/YYYY")
         fim = c2.date_input("Fim da escala", value=_hoje() + datetime.timedelta(days=60), key="escala_fim", format="DD/MM/YYYY")
         filtro_classe = c3.selectbox(
             "Filtrar por classe",
@@ -2829,7 +2829,7 @@ def _render_escala(slug):
     with tab_avisos:
         c1, c2 = st.columns(2)
         inicio_av = c1.date_input(
-            "Inicio da escala", value=_inicio_mes(), key="escala_avisos_ini", format="DD/MM/YYYY"
+            "Início da escala", value=_inicio_mes(), key="escala_avisos_ini", format="DD/MM/YYYY"
         )
         fim_av = c2.date_input(
             "Fim da escala",
@@ -2899,13 +2899,13 @@ def _render_escala(slug):
                 st.markdown("#### 📤 Envio em lote")
                 st.caption(
                     f"{len(pessoas_validas)} de {len(pessoas_avisos)} envolvido(s) "
-                    "(professor, superintendente e auxiliar) com WhatsApp valido no filtro atual."
+                    "(professor, superintendente e auxiliar) com WhatsApp válido no filtro atual."
                 )
                 if not _whatsapp_api_configurada():
                     st.info(
                         "Para enviar em lote automaticamente, configure a WhatsApp Cloud API em "
                         "st.secrets (mesma configuração usada em Aniversariantes). Sem isso, use "
-                        "os botoes individuais abaixo para abrir o WhatsApp manualmente."
+                        "os botões individuais abaixo para abrir o WhatsApp manualmente."
                     )
                 if st.button(
                     "📤 Enviar avisos em lote agora",
@@ -2937,24 +2937,24 @@ def _render_escala(slug):
 
 
 def _render_secretarios(slug):
-    st.markdown("### Secretarios da Escola Bíblica")
+    st.markdown("### Secretários da Escola Bíblica")
     st.caption(
-        "Cadastre acessos restritos: secretario de classe acessa somente a chamada "
-        "da classe vinculada; secretario geral acessa todo o modulo Escola Bíblica."
+        "Cadastre acessos restritos: secretário de classe acessa somente a chamada "
+        "da classe vinculada; secretário geral acessa todo o módulo Escola Bíblica."
     )
     df_classes = listar_ebd_classes(slug)
     if df_classes.empty:
-        st.info("Cadastre uma classe antes de criar secretario de classe.")
+        st.info("Cadastre uma classe antes de criar secretário de classe.")
     op_classes = {"Selecione": None}
     op_classes.update(_classes_opcoes(df_classes))
 
-    with st.expander("Cadastrar secretario", expanded=False):
+    with st.expander("Cadastrar secretário", expanded=False):
         with st.form("form_ebd_secretario"):
             c1, c2 = st.columns(2)
             nome = c1.text_input("Nome")
-            usuario = c2.text_input("Usuario", help="Use letras, numeros, ponto, hifen ou underline.")
+            usuario = c2.text_input("Usuário", help="Use letras, números, ponto, hífen ou underline.")
             c3, c4 = st.columns(2)
-            senha = c3.text_input("PIN de 4 digitos", type="password", max_chars=4)
+            senha = c3.text_input("PIN de 4 dígitos", type="password", max_chars=4)
             perfil_rotulo = c4.selectbox(
                 "Perfil",
                 ["Secretario de classe", "Secretario geral"],
@@ -2968,13 +2968,13 @@ def _render_secretarios(slug):
             telefone = c5.text_input("Telefone / WhatsApp")
             email = c6.text_input("E-mail")
             observacoes = st.text_area("Observações")
-            if st.form_submit_button("Salvar secretario", type="primary"):
+            if st.form_submit_button("Salvar secretário", type="primary"):
                 try:
                     salvar_ebd_secretario(
                         slug, nome, usuario, senha, perfil, id_classe,
                         telefone, email, "Ativo", observacoes,
                     )
-                    st.success("Secretario da Escola Bíblica cadastrado.")
+                    st.success("Secretário da Escola Bíblica cadastrado.")
                     st.rerun()
                 except Exception as exc:
                     logging.exception("ebd._render_secretarios: erro tratado")
@@ -2982,7 +2982,7 @@ def _render_secretarios(slug):
 
     df = listar_ebd_secretarios(slug)
     if df.empty:
-        st.info("Nenhum secretario da Escola Bíblica cadastrado.")
+        st.info("Nenhum secretário da Escola Bíblica cadastrado.")
         return
 
     exibir = df.copy()
@@ -3001,7 +3001,7 @@ def _render_secretarios(slug):
         f'{int(row["id_secretario"])} - {row["nome"]} - {row["usuario"]}': row
         for _, row in df.iterrows()
     }
-    selecionado = st.selectbox("Selecionar secretario", ["Selecione"] + list(opcoes.keys()))
+    selecionado = st.selectbox("Selecionar secretário", ["Selecione"] + list(opcoes.keys()))
     if selecionado == "Selecione":
         return
     row = opcoes[selecionado]
@@ -3009,11 +3009,11 @@ def _render_secretarios(slug):
     with st.form(f"form_editar_secretario_ebd_{id_secretario}"):
         c1, c2 = st.columns(2)
         nome = c1.text_input("Nome", value=row["nome"])
-        usuario = c2.text_input("Usuario", value=row["usuario"])
+        usuario = c2.text_input("Usuário", value=row["usuario"])
         perfil_atual = "Secretario geral" if row["perfil"] == "geral" else "Secretario de classe"
         c3, c4 = st.columns(2)
         senha = c3.text_input(
-            "Novo PIN de 4 digitos",
+            "Novo PIN de 4 dígitos",
             type="password",
             max_chars=4,
             help="Deixe em branco para manter o PIN atual.",
@@ -3042,18 +3042,18 @@ def _render_secretarios(slug):
         telefone = c5.text_input("Telefone / WhatsApp", value=row.get("telefone", ""))
         email = c6.text_input("E-mail", value=row.get("email", ""))
         situacao = st.selectbox(
-            "Situacao",
+            "Situação",
             ["Ativo", "Inativo"],
             index=0 if row.get("situacao") == "Ativo" else 1,
         )
         observacoes = st.text_area("Observações", value=row.get("observacoes", ""))
-        if st.form_submit_button("Atualizar secretario", type="primary"):
+        if st.form_submit_button("Atualizar secretário", type="primary"):
             try:
                 salvar_ebd_secretario(
                     slug, nome, usuario, senha, perfil, id_classe, telefone,
                     email, situacao, observacoes, id_secretario,
                 )
-                st.success("Secretario da Escola Bíblica atualizado.")
+                st.success("Secretário da Escola Bíblica atualizado.")
                 st.rerun()
             except Exception as exc:
                 logging.exception("ebd._render_secretarios: erro tratado")
@@ -3061,17 +3061,17 @@ def _render_secretarios(slug):
 
     if confirmar_exclusao(f"inativar_secretario_ebd_{id_secretario}", "Inativar secretario selecionado"):
         inativar_ebd_secretario(slug, id_secretario)
-        st.success("Secretario inativado.")
+        st.success("Secretário inativado.")
         st.rerun()
 
 
 def render():
     cabecalho_modulo("Escola Bíblica")
 
-    st.caption("Gestao de classes, chamada, frequência e escala de professores da Escola Bíblica.")
+    st.caption("Gestão de classes, chamada, frequência e escala de professores da Escola Bíblica.")
     slug = slug_da_sessao()
     if not slug:
-        st.error("Sessão invalida. Faça login novamente.")
+        st.error("Sessão inválida. Faça login novamente.")
         return
 
     def render_seguro(titulo, fn, *args):
@@ -3096,11 +3096,11 @@ def render():
         perfil = secretario.get("perfil", "classe")
         if perfil == "classe":
             st.info(
-                f"Acesso de secretario de classe: {secretario.get('classe', 'classe vinculada')}."
+                f"Acesso de secretário de classe: {secretario.get('classe', 'classe vinculada')}."
             )
             render_seguro("a chamada da Escola Bíblica", _render_chamada, slug, secretario.get("id_classe"))
             return
-        st.info("Acesso de secretario geral da Escola Bíblica.")
+        st.info("Acesso de secretário geral da Escola Bíblica.")
 
     pode_gerenciar_secretarios = (
         modo != "secretario_ebd"
@@ -3109,11 +3109,11 @@ def render():
     abas = [
         "Classes e alunos",
         "Chamada",
-        "Relatorios",
+        "Relatórios",
         "Escala de professores",
     ]
     if pode_gerenciar_secretarios:
-        abas.append("Secretarios")
+        abas.append("Secretários")
 
     tabs = st.tabs(abas)
     tab_classes, tab_chamada, tab_relatorios, tab_escala = tabs[:4]

@@ -201,13 +201,13 @@ def _render_grupos(slug):
 
     with st.expander("Cadastrar grupo familiar", expanded=grupos.empty):
         if not op_lideres:
-            st.warning("Cadastre ao menos um lider ativo na aba Coordenadores e lideres antes de criar grupos.")
+            st.warning("Cadastre ao menos um lider ativo na aba Coordenadores e líderes antes de criar grupos.")
         with st.form("form_gfc_grupo"):
             c1, c2 = st.columns(2)
             nome = c1.text_input("Nome do grupo familiar")
             setor = c2.text_input("Setor do grupo familiar")
             c3, c4 = st.columns(2)
-            lider_label = c3.selectbox("Lider", list(op_lideres.keys()) if op_lideres else ["Cadastre um lider"])
+            lider_label = c3.selectbox("Líder", list(op_lideres.keys()) if op_lideres else ["Cadastre um lider"])
             lider_row = op_lideres.get(lider_label)
             responsavel = str(lider_row.get("nome", "") or "") if lider_row is not None else ""
             telefone_padrao = str(lider_row.get("telefone", "") or "") if lider_row is not None else ""
@@ -267,7 +267,7 @@ def _render_grupos(slug):
                         idx_lider = idx
                         break
                 lider_label = c3.selectbox(
-                    "Lider",
+                    "Líder",
                     lider_labels,
                     index=idx_lider,
                     key=f"gfc_grupo_lider_{int(row['id_grupo'])}",
@@ -893,7 +893,7 @@ def _render_form_pessoa_gfc(slug, tipo, op_membros, salvar_fn, expandido=False):
 
         with st.form(f"form_gfc_{tipo.lower()}_novo"):
             c3, c4 = st.columns(2)
-            funcao = c3.text_input("Funcao", value=funcao)
+            funcao = c3.text_input("Função", value=funcao)
             setor = c4.text_input("Setor", value=setor)
             ordem = st.number_input("Ordem", min_value=0, max_value=999, value=0, step=1)
             observacoes = st.text_area("Observações")
@@ -948,7 +948,7 @@ def _render_tabela_pessoa_gfc(slug, titulo, dados, id_col, salvar_fn, excluir_fn
             nome = c1.text_input("Nome", value=str(row.get("nome", "") or ""))
             telefone = c2.text_input("Telefone / WhatsApp", value=str(row.get("telefone", "") or ""))
             c3, c4 = st.columns(2)
-            funcao = c3.text_input("Funcao", value=str(row.get("funcao", "") or ""))
+            funcao = c3.text_input("Função", value=str(row.get("funcao", "") or ""))
             setor = c4.text_input("Setor", value=str(row.get("setor", "") or ""))
             c5, c6 = st.columns(2)
             ordem = c5.number_input(
@@ -959,7 +959,7 @@ def _render_tabela_pessoa_gfc(slug, titulo, dados, id_col, salvar_fn, excluir_fn
                 step=1,
             )
             situacao = c6.selectbox(
-                "Situacao",
+                "Situação",
                 ["Ativo", "Inativo"],
                 index=0 if int(row.get("ativo", 1) or 0) == 1 else 1,
             )
@@ -991,7 +991,7 @@ def _render_tabela_pessoa_gfc(slug, titulo, dados, id_col, salvar_fn, excluir_fn
 
 
 def _render_coordenadores_lideres(slug):
-    st.markdown("### Coordenadores e lideres")
+    st.markdown("### Coordenadores e líderes")
     st.caption("Organize a estrutura de acompanhamento dos Grupos Familiares de Crescimento.")
 
     coordenadores = listar_gfc_coordenadores(slug, incluir_inativos=True)
@@ -1034,8 +1034,8 @@ def _render_coordenadores_lideres(slug):
 
 
 def _render_secretarias(slug):
-    st.markdown("### Secretarias GFC")
-    st.caption("Cadastre os usuarios que poderao acessar o módulo GFC com igreja, usuario e 4 últimos digitos do CPF.")
+    st.markdown("### Secretárias GFC")
+    st.caption("Cadastre os usuários que poderão acessar o módulo GFC com igreja, usuário e 4 últimos dígitos do CPF.")
 
     secretarias = listar_gfc_secretarias(slug, incluir_inativas=True)
     op_membros, _ = _membros_opcoes(slug)
@@ -1045,7 +1045,7 @@ def _render_secretarias(slug):
             st.warning("Cadastre membros ativos com CPF antes de criar logins por CPF para o GFC.")
 
         origem = st.radio(
-            "Origem do usuario",
+            "Origem do usuário",
             ["Cadastro de membro", "Nome manual"],
             horizontal=True,
             key="gfc_sec_origem",
@@ -1069,12 +1069,12 @@ def _render_secretarias(slug):
 
         with st.form("form_gfc_secretaria_nova"):
             usuario = st.text_input(
-                "Usuario",
-                help="Use letras, numeros, ponto, hifen ou underline. Exemplo: maria.gfc",
+                "Usuário",
+                help="Use letras, números, ponto, hífen ou underline. Exemplo: maria.gfc",
             )
             perfil_label = st.selectbox("Perfil", ["Secretaria de chamada", "Secretaria geral"])
             if id_cadastro:
-                st.caption("O PIN de acesso será validado pelos 4 últimos digitos do CPF do membro vinculado.")
+                st.caption("O PIN de acesso será validado pelos 4 últimos dígitos do CPF do membro vinculado.")
             else:
                 st.warning("Para login por CPF, a secretaria precisa estar vinculada a um membro cadastrado.")
             email = st.text_input("E-mail")
@@ -1130,7 +1130,7 @@ def _render_secretarias(slug):
             row = opcoes[selecionada]
             with st.form(f"form_gfc_secretaria_edit_{int(row['id_secretaria'])}"):
                 nome_edit = st.text_input("Nome", value=str(row.get("nome", "") or ""))
-                usuario_edit = st.text_input("Usuario", value=str(row.get("usuario", "") or ""))
+                usuario_edit = st.text_input("Usuário", value=str(row.get("usuario", "") or ""))
                 perfil_atual = "Secretaria geral" if row.get("perfil") == "geral" else "Secretaria de chamada"
                 perfil_edit = st.selectbox(
                     "Perfil",
@@ -1138,11 +1138,11 @@ def _render_secretarias(slug):
                     index=1 if perfil_atual == "Secretaria geral" else 0,
                 )
                 situacao_edit = st.selectbox(
-                    "Situacao",
+                    "Situação",
                     ["Ativo", "Inativo"],
                     index=0 if str(row.get("situacao", "Ativo")) == "Ativo" else 1,
                 )
-                novo_pin = st.text_input("Novo PIN de 4 digitos (opcional)", type="password", max_chars=4)
+                novo_pin = st.text_input("Novo PIN de 4 dígitos (opcional)", type="password", max_chars=4)
                 telefone_edit = st.text_input("Telefone", value=str(row.get("telefone", "") or ""))
                 email_edit = st.text_input("E-mail", value=str(row.get("email", "") or ""))
                 obs_edit = st.text_area("Observações", value=str(row.get("observacoes", "") or ""))
@@ -1201,8 +1201,8 @@ def render():
             "Matrículas",
             "Registro de culto",
             "Relatórios",
-            "Coordenadores e lideres",
-            "Secretarias",
+            "Coordenadores e líderes",
+            "Secretárias",
         ])
     else:
         tab_grupos, tab_matriculas, tab_reunioes, tab_relatorios = st.tabs([

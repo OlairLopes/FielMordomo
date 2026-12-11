@@ -309,7 +309,7 @@ def _render_financeiro(slug, igreja):
 
     df, ausentes, datas_invalidas, valores_invalidos = _normalizar_lancamentos(df_bruto)
     if ausentes:
-        st.error("Relatorio indisponivel. Colunas ausentes: " + ", ".join(ausentes))
+        st.error("Relatório indisponível. Colunas ausentes: " + ", ".join(ausentes))
         return
 
     if datas_invalidas or valores_invalidos:
@@ -331,13 +331,13 @@ def _render_financeiro(slug, igreja):
     inicio_padrao = max(data_min, fim_padrao.replace(day=1))
 
     st.markdown(
-        '<div class="rel-filtros"><strong>Filtros do relatorio</strong>'
-        '<span>Defina o periodo e refine os lancamentos exibidos nas abas e exportacoes.</span></div>',
+        '<div class="rel-filtros"><strong>Filtros do relatório</strong>'
+        '<span>Defina o periodo e refine os lançamentos exibidos nas abas e exportações.</span></div>',
         unsafe_allow_html=True,
     )
 
     atalho = st.radio(
-        "Periodo rapido",
+        "Período rapido",
         ["Mes atual", "Ultimos 30 dias", "Ano atual", "Personalizado"],
         horizontal=True,
         key="rel_periodo_atalho",
@@ -410,19 +410,19 @@ def _render_financeiro(slug, igreja):
 
     k1, k2, k3, k4 = st.columns(4)
     k1.metric("Entradas", formatar_moeda(ent))
-    k2.metric("Saidas", formatar_moeda(sai))
+    k2.metric("Saídas", formatar_moeda(sai))
     k3.metric("Saldo", formatar_moeda(saldo))
-    k4.metric("Lancamentos", len(df_f))
+    k4.metric("Lançamentos", len(df_f))
 
     tab_resumo, tab_receitas, tab_despesas, tab_vinculos, tab_auditoria = st.tabs([
-        "Resumo", "Receitas", "Despesas", "Vinculos", "Auditoria",
+        "Resumo", "Receitas", "Despesas", "Vínculos", "Auditoria",
     ])
 
     resumo_categoria = _resumo_por(df_f, "categoria", "Categoria")
     resumo_subcategoria = _resumo_por(saidas, "subcategoria", "Subcategoria")
 
     with tab_resumo:
-        st.markdown("### Evolucao mensal")
+        st.markdown("### Evolução mensal")
         mensal = (
             df_f.dropna(subset=["mes_ref"])
             .groupby(["mes_ref", "tipo_norm"])["valor"]
@@ -453,7 +453,7 @@ def _render_financeiro(slug, igreja):
             hide_index=True,
         )
 
-        st.markdown("### Dizimos por membro")
+        st.markdown("### Dízimos por membro")
         dizimos = entradas[entradas["categoria_norm"] == "DIZIMO"]
         if dizimos.empty:
             st.info("Sem dízimos no período.")
@@ -500,18 +500,18 @@ def _render_financeiro(slug, igreja):
         sem_subcategoria = saidas[_texto(saidas["subcategoria"]).eq("")]
         lotes_qtd = int(_texto(df_f["lote_id"]).replace("", pd.NA).nunique(dropna=True))
         v1, v2, v3 = st.columns(3)
-        v1.metric("Sem vinculo", len(sem_vinculo))
+        v1.metric("Sem vínculo", len(sem_vinculo))
         v2.metric("Despesas sem subcategoria", len(sem_subcategoria))
         v3.metric("Lotes identificados", lotes_qtd)
 
         if not sem_vinculo.empty:
-            st.markdown("### Lancamentos sem cadastro vinculado")
+            st.markdown("### Lançamentos sem cadastro vinculado")
             st.dataframe(_detalhes_exibicao(sem_vinculo), use_container_width=True, hide_index=True)
 
     with tab_auditoria:
         st.caption(
             "A tabela detalhada preserva IDs e lotes para conferência. "
-            "Evite compartilhar exportacoes sem necessidade, pois podem conter dados pessoais."
+            "Evite compartilhar exportações sem necessidade, pois podem conter dados pessoais."
         )
         st.dataframe(_detalhes_exibicao(df_f), use_container_width=True, hide_index=True)
 
@@ -541,10 +541,10 @@ def _render_financeiro(slug, igreja):
             "text/csv",
         )
 
-    st.markdown("#### Prestacao de contas")
+    st.markdown("#### Prestação de contas")
     st.caption(
-        "O Excel consolida as analises em abas editaveis. "
-        "O PDF e indicado para impressao e compartilhamento formal."
+        "O Excel consolida as analises em abas editáveis. "
+        "O PDF e indicado para impressão e compartilhamento formal."
     )
     try:
         excel_bytes = gerar_excel_relatorio(
@@ -560,7 +560,7 @@ def _render_financeiro(slug, igreja):
         )
     except Exception:
         LOGGER.exception("Nao foi possivel gerar os arquivos de prestacao de contas.")
-        st.error("Não foi possível gerar os arquivos de prestacao de contas.")
+        st.error("Não foi possível gerar os arquivos de prestação de contas.")
     else:
         p1, p2 = st.columns(2)
         with p1:
@@ -572,7 +572,7 @@ def _render_financeiro(slug, igreja):
             )
         with p2:
             st.download_button(
-                "PDF de prestacao de contas",
+                "PDF de prestação de contas",
                 pdf_bytes,
                 f"prestacao_contas_{nome_periodo}.pdf",
                 "application/pdf",
@@ -633,7 +633,7 @@ def _grafico_progresso_individual(dias_confirmados, dia_atual):
 
 def _render_leitura_biblica(slug):
     st.caption(
-        "Acompanhamento do plano de leitura biblica: quem confirmou a leitura de cada "
+        "Acompanhamento do plano de leitura bíblica: quem confirmou a leitura de cada "
         "dia e o total de dias confirmados por leitor."
     )
     with st.expander("Importar leitores do WhatsApp em lote"):
@@ -646,7 +646,7 @@ def _render_leitura_biblica(slug):
     plano_id = opcoes_planos[nome_plano_escolhido]
 
     data_ref = st.date_input(
-        "Ver confirmacoes do dia",
+        "Ver confirmações do dia",
         value=datetime.date.today(),
         format="DD/MM/YYYY",
         key="rel_leitura_data",
@@ -662,9 +662,9 @@ def _render_leitura_biblica(slug):
 
     confirmacoes_dia = todas_confirmacoes[todas_confirmacoes["dia_numero"] == dia_numero]
     if confirmacoes_dia.empty:
-        st.info("Ninguem confirmou a leitura deste dia ainda.")
+        st.info("Ninguém confirmou a leitura deste dia ainda.")
     else:
-        st.metric("Confirmacoes neste dia", len(confirmacoes_dia))
+        st.metric("Confirmações neste dia", len(confirmacoes_dia))
         st.dataframe(
             confirmacoes_dia.rename(columns={
                 "nome": "Nome", "origem": "Origem", "confirmado_em": "Confirmado em",
@@ -677,7 +677,7 @@ def _render_leitura_biblica(slug):
     st.markdown("#### Resumo por leitor")
     resumo = resumo_leitores_biblia(slug, plano_id=plano_id)
     if resumo.empty:
-        st.info("Ainda não há confirmacoes de leitura registradas.")
+        st.info("Ainda não há confirmações de leitura registradas.")
         return
 
     dia_atual_ano = min(datetime.date.today().timetuple().tm_yday, 365)
@@ -722,7 +722,7 @@ def _render_leitura_biblica(slug):
         ].iloc[0]
         m1, m2 = st.columns(2)
         m1.metric("Dias confirmados", int(linha["total_confirmacoes"]))
-        m2.metric("Adesao ao plano", f'{linha["adesao_pct"]}%')
+        m2.metric("Adesão ao plano", f'{linha["adesao_pct"]}%')
 
         dias_confirmados = set(
             todas_confirmacoes[
@@ -735,12 +735,12 @@ def _render_leitura_biblica(slug):
             use_container_width=True,
             config=CONFIG_PLOTLY,
         )
-        st.caption("Verde = dia confirmado · Cinza = dia nao confirmado")
+        st.caption("Verde = dia confirmado · Cinza = dia não confirmado")
 
     c1, c2, c3 = st.columns(3)
     with c1:
         st.download_button(
-            "CSV - confirmacoes do dia",
+            "CSV - confirmações do dia",
             gerar_csv(confirmacoes_dia),
             f"leitura_biblica_dia_{dia_numero}.csv",
             "text/csv",

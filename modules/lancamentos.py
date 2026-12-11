@@ -991,7 +991,7 @@ body {{ background: #f0f0f0; display: flex; justify-content: center; padding: 20
 # MODAL: Novo lancamento
 # ═══════════════════════════════════════════════════════════════════════
 
-@st.dialog("➕ Novo lancamento", width="large")
+@st.dialog("➕ Novo lançamento", width="large")
 def modal_novo_lancamento(slug, membros, fornec):
     """Modal para criar um novo lancamento (entrada ou saida)."""
 
@@ -1013,7 +1013,7 @@ def modal_novo_lancamento(slug, membros, fornec):
         )
         data_l = _parse_data_digitada(data_l_texto)
         if data_l_texto and data_l is None:
-            st.caption(":red[Data invalida.]")
+            st.caption(":red[Data inválida.]")
     with col_tipo:
         tipo = st.selectbox("Tipo", ["Entrada", "Saida"], key=f"mnl_tipo_v{ver}")
 
@@ -1036,7 +1036,7 @@ def modal_novo_lancamento(slug, membros, fornec):
         else:
             st.caption(
                 "⚠️ Nenhuma subcategoria de despesa cadastrada. "
-                "Peca ao administrador para adicionar."
+                "Peça ao administrador para adicionar."
             )
 
     # Definir vinculo padrao
@@ -1150,14 +1150,14 @@ def modal_novo_lancamento(slug, membros, fornec):
             )
             if duplicado:
                 st.warning(
-                    "Este lançamento parece identico ao que você acabou de "
-                    "salvar (mesma data, tipo, categoria, valor e vinculo). "
+                    "Este lançamento parece idêntico ao que você acabou de "
+                    "salvar (mesma data, tipo, categoria, valor e vínculo). "
                     "Para evitar duplicidade, aguarde alguns segundos antes de "
                     "salvar novamente se realmente forem lançamentos distintos."
                 )
             else:
                 try:
-                    with st.spinner("Salvando lancamento..."):
+                    with st.spinner("Salvando lançamento..."):
                         inserir_lancamento(slug, lanc)
                 except Exception as ex:
                     logging.exception("lancamentos.modal_novo_lancamento: erro tratado")
@@ -1176,7 +1176,7 @@ def modal_novo_lancamento(slug, membros, fornec):
 # MODAL: Editar lancamento
 # ═══════════════════════════════════════════════════════════════════════
 
-@st.dialog("✏️ Editar lancamento", width="large")
+@st.dialog("✏️ Editar lançamento", width="large")
 def modal_editar_lancamento(slug, sel, membros, fornec):
     """Modal para editar um lancamento existente."""
 
@@ -1203,7 +1203,7 @@ def modal_editar_lancamento(slug, sel, membros, fornec):
         )
         data_edit = _parse_data_digitada(data_edit_texto)
         if data_edit_texto and data_edit is None:
-            st.caption(":red[Data invalida.]")
+            st.caption(":red[Data inválida.]")
     with col_tipo:
         tipo_opc = ["Entrada", "Saida"]
         tipo_e = st.selectbox(
@@ -1383,7 +1383,7 @@ def modal_editar_lancamento(slug, sel, membros, fornec):
 # MODAL: Visualizar lancamento (com preview do cupom + WhatsApp)
 # ═══════════════════════════════════════════════════════════════════════
 
-@st.dialog("👁️ Visualizar lancamento", width="large")
+@st.dialog("👁️ Visualizar lançamento", width="large")
 def modal_visualizar_lancamento(sel, igreja, slug, df_cad):
     """Modal com detalhes do lancamento, preview do cupom e opcoes de envio."""
 
@@ -1456,7 +1456,7 @@ def modal_visualizar_lancamento(sel, igreja, slug, df_cad):
             st.code(desc if desc else "(sem descricao)", language=None)
 
     with tab_cupom:
-        st.caption("Pre-visualizacao do cupom. Use os botoes abaixo para imprimir ou baixar.")
+        st.caption("Pre-visualizacao do cupom. Use os botões abaixo para imprimir ou baixar.")
 
         html_preview = _gerar_html_comprovante(dict(sel), igreja, slug, auto_imprimir=False)
         st.iframe(html_preview, height=560)
@@ -1503,7 +1503,7 @@ def modal_visualizar_lancamento(sel, igreja, slug, df_cad):
 
             if _whatsapp_api_configurada():
                 st.divider()
-                st.caption("📡 Envio automatico via WhatsApp Cloud API:")
+                st.caption("📡 Envio automático via WhatsApp Cloud API:")
                 if st.button(
                     "📤 Enviar automaticamente via API",
                     use_container_width=True,
@@ -1525,7 +1525,7 @@ def modal_visualizar_lancamento(sel, igreja, slug, df_cad):
 # MODAL: Excluir lancamento
 # ═══════════════════════════════════════════════════════════════════════
 
-@st.dialog("🗑️ Excluir lancamento", width="small")
+@st.dialog("🗑️ Excluir lançamento", width="small")
 def modal_excluir_lancamento(slug, sel):
     """Modal para confirmar exclusao do lancamento."""
 
@@ -1538,7 +1538,7 @@ def modal_excluir_lancamento(slug, sel):
     data_str = data_fmt.strftime("%d/%m/%Y") if pd.notna(data_fmt) else "-"
 
     st.warning(
-        f"Voce esta prestes a excluir o lancamento:\n\n"
+        f"Você está prestes a excluir o lançamento:\n\n"
         f"**Cupom #{str(id_lanc).zfill(6)}**\n\n"
         f"- Data: {data_str}\n"
         f"- Tipo: {tipo} / {categoria}\n"
@@ -1583,7 +1583,7 @@ def modal_excluir_lancamento(slug, sel):
                     or k.startswith("_auth_")
                     or k == "sel_lanc_acao"):
                     st.session_state.pop(k, None)
-            st.toast(f"✅ Lancamento #{str(id_lanc).zfill(6)} excluído!")
+            st.toast(f"✅ Lançamento #{str(id_lanc).zfill(6)} excluído!")
             st.rerun()
         except Exception as exc:
             logging.exception("lancamentos.modal_excluir_lancamento: erro tratado")
@@ -1637,7 +1637,7 @@ def render():
     with st.expander("💠 Importar dízimos via Pix (CSV ou PDF)", expanded=False):
         st.caption(
             "Use um CSV do banco, uma planilha exportada ou o PDF de recebimentos Pix "
-            "no modelo analisado. Os registros serao lancados como Entrada > Dizimo > Pix."
+            "no modelo analisado. Os registros serão lancados como Entrada > Dízimo > Pix."
         )
         st.info(
             "PDFs de outros bancos podem ter estrutura diferente. Sempre confira a "
@@ -1754,7 +1754,7 @@ def render():
                                 else:
                                     _invalida()
                                     st.success(
-                                        f"{len(ids)} dizimo(s) importado(s) com sucesso. Lote: {lote_id}"
+                                        f"{len(ids)} dízimo(s) importado(s) com sucesso. Lote: {lote_id}"
                                     )
                                     st.rerun()
                         else:
@@ -1763,7 +1763,7 @@ def render():
     # ─── Lancamento em lote (mantido como expander) ────────────────
     if tem_lancamento_lote(plano_igreja):
         with st.expander("📦 Lançamento em lote (multiplos itens)", expanded=False):
-            st.caption("Lance varios itens (dizimo + oferta + missao etc) "
+            st.caption("Lance vários itens (dízimo + oferta + missão etc) "
                        "compartilhando data, membro/fornecedor e forma de pagamento.")
 
             if lote_itens_key not in st.session_state:
@@ -1936,7 +1936,7 @@ def render():
 
             if lote_comprovante_key in st.session_state:
                 st.divider()
-                st.success("Lancamentos salvos! Comprovante consolidado:")
+                st.success("Lançamentos salvos! Comprovante consolidado:")
                 st.iframe(st.session_state[lote_comprovante_key], height=700)
                 st.download_button(
                     "Baixar comprovante consolidado",
@@ -1957,7 +1957,7 @@ def render():
             )
             st.info(
                 f"Faça upgrade para **{proximo_plano(plano_igreja).capitalize()}** "
-                f"e ganhe a possibilidade de lancar dízimo + oferta + missao em um unico documento."
+                f"e ganhe a possibilidade de lancar dízimo + oferta + missão em um único documento."
             )
 
     # ─── Lancamentos existentes: tabela e acoes no mesmo bloco ─────
@@ -2031,7 +2031,7 @@ def render():
                 st.session_state.pop(_sk("del_lanc_pendente", slug), None)
             else:
                 st.caption(
-                    "Excluir um lançamento e uma ação irreversivel. Confirme "
+                    "Excluir um lançamento e uma ação irreversível. Confirme "
                     "a senha da igreja antes de continuar."
                 )
                 if solicitar_autorizacao("excluir_lancamento", "excluir um lancamento"):
@@ -2104,9 +2104,9 @@ def render():
 
                 m1, m2, m3, m4 = st.columns(4)
                 m1.metric("Entradas", formatar_moeda(entradas_caixa))
-                m2.metric("Saidas", formatar_moeda(saidas_caixa))
+                m2.metric("Saídas", formatar_moeda(saidas_caixa))
                 m3.metric("Saldo", formatar_moeda(saldo_caixa))
-                m4.metric("Lancamentos", len(df_caixa))
+                m4.metric("Lançamentos", len(df_caixa))
 
                 if df_caixa.empty:
                     st.warning("Nenhum lançamento encontrado para os filtros selecionados.")

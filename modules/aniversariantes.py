@@ -708,7 +708,7 @@ def render():
         "Hoje",
         "Semana",
         "Mes",
-        "📅 Calendario",
+        "📅 Calendário",
         "📲 Envio WhatsApp",
     ])
 
@@ -820,7 +820,7 @@ def render():
 
         if mes_df.empty:
             st.markdown(
-                '<div class="aniv-vazio">Nenhum aniversariante este mes.</div>',
+                '<div class="aniv-vazio">Nenhum aniversariante este mês.</div>',
                 unsafe_allow_html=True,
             )
         else:
@@ -850,7 +850,7 @@ def render():
             df_exp.columns = ["Nome", "Data", "Idade", "Telefone"]
 
             st.download_button(
-                "📥 Exportar CSV do mes",
+                "📥 Exportar CSV do mês",
                 gerar_csv(df_exp),
                 f"aniversariantes_{MESES_PT[hoje.month]}_{hoje.year}.csv",
                 "text/csv",

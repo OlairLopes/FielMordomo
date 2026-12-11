@@ -1147,17 +1147,17 @@ def _login_gfc():
             "Grupo familiar de atuação",
             list(op_grupos.keys()),
             key=f"login_gfc_grupo_{slug_normalizado or 'sem_igreja'}",
-            help="Selecione o grupo familiar em que esta secretaria atuara.",
+            help="Selecione o grupo familiar em que esta secretaria atuará.",
         )
         grupo_dados = op_grupos.get(grupo_sel)
 
     with st.form("form_login_gfc"):
         cpf4 = st.text_input(
-            "PIN - 4 últimos digitos do CPF",
+            "PIN - 4 últimos dígitos do CPF",
             type="password",
             autocomplete="off",
             max_chars=4,
-            help="Informe os 4 últimos digitos do CPF do membro vinculado a esta secretaria.",
+            help="Informe os 4 últimos dígitos do CPF do membro vinculado a esta secretaria.",
         )
         if st.form_submit_button("Entrar", type="primary", use_container_width=True):
             slug = str(slug or "").strip().lower()
@@ -1167,7 +1167,7 @@ def _login_gfc():
                 st.error("Preencha todos os campos.")
                 return
             if len(cpf4) != 4:
-                st.error("Informe exatamente os 4 últimos digitos do CPF.")
+                st.error("Informe exatamente os 4 últimos dígitos do CPF.")
                 return
             acesso = autenticar_gfc_secretaria_por_cpf4(slug, usuario, cpf4)
             if acesso:
@@ -1182,7 +1182,7 @@ def _login_gfc():
                 st.toast(f"Bem-vinda, {acesso['secretaria_gfc']['nome']}!")
                 st.rerun()
             else:
-                st.error("Identificador, usuario ou CPF incorretos, ou acesso inativo.")
+                st.error("Identificador, usuário ou CPF incorretos, ou acesso inativo.")
 
     _botao_recuperar_senha("GFC", "btn_esqueci_gfc")
 

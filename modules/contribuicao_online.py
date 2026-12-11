@@ -240,7 +240,7 @@ def _secao_configuracao(slug):
     with st.expander("Chave Pix da igreja", expanded=True):
         with st.form(f"form_pix_{slug}"):
             chave = st.text_input("Chave Pix", value=pix["chave"],
-                                  help="CPF, CNPJ, e-mail, telefone ou chave aleatoria.")
+                                  help="CPF, CNPJ, e-mail, telefone ou chave aleatória.")
             beneficiario = st.text_input("Nome do beneficiário (até 25 caracteres)",
                                          value=pix["beneficiario"], max_chars=25)
             cidade = st.text_input("Cidade (até 15 caracteres)",

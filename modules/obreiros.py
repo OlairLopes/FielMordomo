@@ -41,7 +41,7 @@ CONFIG_PLOTLY = {"displayModeBar": False, "responsive": True}
 
 def _grafico_reunioes(reunioes):
     if reunioes.empty:
-        st.info("Sem reunioes no período selecionado.")
+        st.info("Sem reuniões no período selecionado.")
         return
     dados = reunioes.sort_values("data")
     fig = go.Figure()
@@ -145,8 +145,8 @@ def _grafico_funcoes(resumo):
 def _render_chamada(slug):
     st.markdown("### Chamada de obreiros")
     st.caption(
-        "Selecione as funcoes ministeriais. Todos os membros ativos com essas funcoes "
-        "serao inseridos automaticamente na folha de chamada."
+        "Selecione as funções ministeriais. Todos os membros ativos com essas funções "
+        "serão inseridos automaticamente na folha de chamada."
     )
 
     funcoes = listar_funcoes_obreiros(slug)
@@ -262,24 +262,24 @@ def _render_chamada(slug):
         if reuniao_atual is not None
         else f"nova_{chave_data}"
     )
-    tema = st.text_input("Tema / pauta da reuniao", value=tema_atual, key=f"obreiros_tema_{chave_data}")
+    tema = st.text_input("Tema / pauta da reunião", value=tema_atual, key=f"obreiros_tema_{chave_data}")
     selecionadas = st.multiselect(
-        "Funcoes que participarao da chamada",
+        "Funções que participarão da chamada",
         funcoes,
         default=funcoes_padrao,
         key=f"obreiros_funcoes_{chave_data}",
     )
     if not selecionadas:
-        st.info("Selecione uma ou mais funcoes para gerar a folha de chamada.")
+        st.info("Selecione uma ou mais funções para gerar a folha de chamada.")
         return
 
     membros = listar_obreiros_por_funcoes(slug, selecionadas)
     if membros.empty:
-        st.warning("Nenhum membro ativo encontrado para as funcoes selecionadas.")
+        st.warning("Nenhum membro ativo encontrado para as funções selecionadas.")
         return
 
     st.markdown("#### Folha de chamada")
-    st.caption(f"{len(membros)} obreiro(s) incluidos automaticamente.")
+    st.caption(f"{len(membros)} obreiro(s) incluídos automaticamente.")
     c_marcar, c_desmarcar = st.columns(2)
     chaves_presenca = [
         f'obreiros_presenca_{chave_chamada}_{int(row["id_cadastro"])}'
@@ -347,12 +347,12 @@ def _render_chamada(slug):
 
 
 def _render_relatorios(slug):
-    st.markdown("### Relatorios de obreiros")
+    st.markdown("### Relatórios de obreiros")
     c1, c2, c3 = st.columns(3)
     inicio = c1.date_input("Data inicial", value=_inicio_mes(), key="obreiros_rel_ini", format="DD/MM/YYYY")
     fim = c2.date_input("Data final", value=_hoje(), key="obreiros_rel_fim", format="DD/MM/YYYY")
     funcoes = ["Todas"] + listar_funcoes_obreiros(slug)
-    funcao = c3.selectbox("Funcao", funcoes, key="obreiros_rel_funcao")
+    funcao = c3.selectbox("Função", funcoes, key="obreiros_rel_funcao")
 
     reunioes = listar_obreiros_reunioes(slug, inicio.isoformat(), fim.isoformat())
     freq = relatorio_obreiros_frequencia(
@@ -364,7 +364,7 @@ def _render_relatorios(slug):
     resumo_funcoes = _resumo_funcoes(freq)
 
     c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Reunioes", int(reunioes["id_reuniao"].nunique()) if not reunioes.empty else 0)
+    c1.metric("Reuniões", int(reunioes["id_reuniao"].nunique()) if not reunioes.empty else 0)
     c2.metric("Presentes", int(reunioes["presentes"].fillna(0).sum()) if not reunioes.empty else 0)
     c3.metric("Ausentes", int(reunioes["ausentes"].fillna(0).sum()) if not reunioes.empty else 0)
     c4.metric("Ofertas", _moeda(reunioes["ofertas"].fillna(0).sum()) if not reunioes.empty else _moeda(0))
@@ -373,10 +373,10 @@ def _render_relatorios(slug):
     _grafico_funcoes(resumo_funcoes)
     _grafico_frequencia(freq)
 
-    with st.expander("Reunioes registradas", expanded=False):
+    with st.expander("Reuniões registradas", expanded=False):
         st.dataframe(reunioes, use_container_width=True, hide_index=True)
         st.download_button(
-            "Baixar reunioes CSV",
+            "Baixar reuniões CSV",
             data=gerar_csv(reunioes),
             file_name="reunioes_obreiros.csv",
             mime="text/csv",
@@ -417,12 +417,12 @@ def render():
 
     slug = slug_da_sessao()
     if not slug:
-        st.error("Sessão invalida. Faça login novamente.")
+        st.error("Sessão inválida. Faça login novamente.")
         return
     if st.session_state.get("modo") == "secretario_geral":
         _render_chamada(slug)
         return
-    tab_chamada, tab_relatorios = st.tabs(["Chamada", "Relatorios"])
+    tab_chamada, tab_relatorios = st.tabs(["Chamada", "Relatórios"])
     with tab_chamada:
         _render_chamada(slug)
     with tab_relatorios:

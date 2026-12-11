@@ -61,28 +61,28 @@ def _render_form(slug):
     st.markdown("### Novo evento")
     st.caption(
         "Eventos publicos aparecem na página institucional. Eventos para membros "
-        "exigem CPF valido. Eventos restritos ficam apenas dentro do sistema."
+        "exigem CPF válido. Eventos restritos ficam apenas dentro do sistema."
     )
 
     with st.form("form_evento_novo", clear_on_submit=True):
         titulo = st.text_input("Título do evento")
         c1, c2, c3 = st.columns(3)
         data = c1.date_input("Data", value=_hoje(), format="DD/MM/YYYY")
-        hora_inicio = c2.text_input("Hora inicio", placeholder="19:00")
+        hora_inicio = c2.text_input("Hora início", placeholder="19:00")
         hora_fim = c3.text_input("Hora fim", placeholder="21:00")
 
         c4, c5 = st.columns(2)
-        local = c4.text_input("Local", placeholder="Templo sede, congregacao, salao...")
+        local = c4.text_input("Local", placeholder="Templo sede, congregação, salão...")
         departamento = c5.selectbox("Departamento / tipo de evento", TIPOS_EVENTO)
 
         descricao = st.text_area("Descrição")
         c6, c7 = st.columns(2)
-        responsavel = c6.text_input("Responsavel")
+        responsavel = c6.text_input("Responsável")
         contato = c7.text_input("Contato")
 
         c8, c9 = st.columns(2)
         visibilidade = c8.selectbox("Visibilidade", VISIBILIDADES)
-        situacao = c9.selectbox("Situacao", SITUACOES)
+        situacao = c9.selectbox("Situação", SITUACOES)
         cartaz = st.file_uploader(
             "Cartaz do evento",
             type=["png", "jpg", "jpeg", "webp", "pdf"],
@@ -122,7 +122,7 @@ def _render_lista(slug):
     inicio = c1.date_input("Data inicial", value=_inicio_mes(), key="eventos_ini", format="DD/MM/YYYY")
     fim = c2.date_input("Data final", value=_hoje() + datetime.timedelta(days=120), key="eventos_fim", format="DD/MM/YYYY")
     vis = c3.selectbox("Visibilidade", ["Todas"] + VISIBILIDADES, key="eventos_vis")
-    sit = c4.selectbox("Situacao", ["Todas"] + SITUACOES, key="eventos_sit")
+    sit = c4.selectbox("Situação", ["Todas"] + SITUACOES, key="eventos_sit")
 
     if inicio > fim:
         st.error("A data inicial não pode ser maior que a data final.")
@@ -142,7 +142,7 @@ def _render_lista(slug):
 
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("Eventos", len(df))
-    c2.metric("Publicos", int((df["visibilidade"] == "Publico").sum()))
+    c2.metric("Públicos", int((df["visibilidade"] == "Publico").sum()))
     c3.metric("Membros", int((df["visibilidade"] == "Membros").sum()))
     c4.metric("Restritos", int((df["visibilidade"] == "Restrito").sum()))
 
@@ -188,7 +188,7 @@ def _render_lista(slug):
             titulo = st.text_input("Título", value=row["titulo"])
             c1, c2, c3 = st.columns(3)
             data = c1.date_input("Data", value=_parse_data(row["data"]), key=f"evento_data_{id_evento}", format="DD/MM/YYYY")
-            hora_inicio = c2.text_input("Hora inicio", value=row["hora_inicio"] or "")
+            hora_inicio = c2.text_input("Hora início", value=row["hora_inicio"] or "")
             hora_fim = c3.text_input("Hora fim", value=row["hora_fim"] or "")
 
             c4, c5 = st.columns(2)
@@ -203,7 +203,7 @@ def _render_lista(slug):
 
             descricao = st.text_area("Descrição", value=row["descricao"] or "")
             c6, c7 = st.columns(2)
-            responsavel = c6.text_input("Responsavel", value=row["responsavel"] or "")
+            responsavel = c6.text_input("Responsável", value=row["responsavel"] or "")
             contato = c7.text_input("Contato", value=row["contato"] or "")
 
             c8, c9 = st.columns(2)
@@ -214,7 +214,7 @@ def _render_lista(slug):
                 key=f"evento_vis_{id_evento}",
             )
             situacao = c9.selectbox(
-                "Situacao",
+                "Situação",
                 SITUACOES,
                 index=_idx(SITUACOES, row["situacao"]),
                 key=f"evento_sit_{id_evento}",
@@ -263,7 +263,7 @@ def render():
 
     slug = slug_da_sessao()
     if not slug:
-        st.error("Sessão invalida. Faça login novamente.")
+        st.error("Sessão inválida. Faça login novamente.")
         return
 
     tab_novo, tab_lista = st.tabs(["Cadastrar evento", "Eventos"])

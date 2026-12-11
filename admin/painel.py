@@ -30,7 +30,7 @@ def render():
     st.caption("Gerenciamento de igrejas e planos")
 
     aba1, aba2, aba_min, aba3, aba4, aba5, aba6, aba7 = st.tabs([
-        "Igrejas", "Nova igreja", "Ministérios", "Logos", "Subcategorias", "Backup", "Configuracoes",
+        "Igrejas", "Nova igreja", "Ministérios", "Logos", "Subcategorias", "Backup", "Configurações",
         "📊 Dashboard Geral"
     ])
 
@@ -179,7 +179,7 @@ def _criar_igreja():
         slug_sugerido = st.text_input(
             "Identificador (slug)",
             placeholder="ex: ad-serrinha",
-            help="Letras minusculas, números e hifens. Será o login da igreja.",
+            help="Letras minúsculas, números e hifens. Será o login da igreja.",
         )
         email = st.text_input("E-mail do tesoureiro")
         senha = st.text_input("Senha inicial", type="password")
@@ -260,8 +260,8 @@ def _gerenciar_logos():
     # ═══ LOGO DA SIDEBAR (SISTEMA) ═══════════════════════════════════════
     st.markdown("#### Logo da sidebar (sistema)")
     st.caption(
-        "Logo padrao da barra lateral de menus. "
-        "Usado quando uma igreja não tem seu proprio logo de sidebar."
+        "Logo padrão da barra lateral de menus. "
+        "Usado quando uma igreja não tem seu próprio logo de sidebar."
     )
 
     logo_sb_sis = obter_logo_sidebar_sistema()
@@ -382,7 +382,7 @@ def _gerenciar_logos():
 def _gerenciar_subcategorias():
     st.subheader("Subcategorias de despesa")
     st.caption(
-        "Estas subcategorias aparecem no lancamento de saidas (despesas) "
+        "Estas subcategorias aparecem no lançamento de saídas (despesas) "
         "para todas as igrejas. A categoria principal continua sendo 'Despesa'."
     )
 
@@ -425,7 +425,7 @@ def _gerenciar_subcategorias():
         nova_sub = st.text_input(
             "Nome da subcategoria",
             placeholder="Ex: Equipamentos de som",
-            help="Use letras, números e espacos. Sem acentos quando possível.",
+            help="Use letras, números e espaços. Sem acentos quando possível.",
         )
 
         if st.form_submit_button("Adicionar", type="primary"):
@@ -449,12 +449,12 @@ def _backup_admin():
         MASTER_DB, LOGOS_DIR,
     )
 
-    st.subheader("Backup e Restauracao")
+    st.subheader("Backup e Restauração")
 
     # ═══ GERAR BACKUP COMPLETO ═══════════════════════════════════════════
     st.markdown("#### 📦 Gerar backup completo do sistema")
     st.caption(
-        "Inclui: bancos de todas as igrejas, configuracoes do sistema, "
+        "Inclui: bancos de todas as igrejas, configurações do sistema, "
         "subcategorias, logos e o banco master (senhas, planos, super admin)."
     )
 
@@ -578,15 +578,15 @@ def _backup_admin():
     # ═══ RESTAURAR BACKUP ════════════════════════════════════════════════
     st.markdown("#### ♻️ Restaurar backup completo")
     st.caption(
-        "Envie o arquivo ZIP de backup. O sistema restaurara tudo: "
-        "tenants, master.db, logos e configuracoes. "
-        "Backups automaticos de seguranca sao feitos antes de sobrescrever."
+        "Envie o arquivo ZIP de backup. O sistema restaurará tudo: "
+        "tenants, master.db, logos e configurações. "
+        "Backups automáticos de segurança são feitos antes de sobrescrever."
     )
 
     st.warning(
-        "**Atencao:** esta operacao sobrescreve dados atuais do sistema "
-        "(igrejas, senhas, planos, configuracoes, logos e subcategorias). "
-        "Bancos atuais sao salvos automaticamente em `backups/` no servidor."
+        "**Atenção:** esta operação sobrescreve dados atuais do sistema "
+        "(igrejas, senhas, planos, configurações, logos e subcategorias). "
+        "Bancos atuais são salvos automaticamente em `backups/` no servidor."
     )
 
     if "restaurar_counter" not in st.session_state:
@@ -596,7 +596,7 @@ def _backup_admin():
         "Arquivo ZIP de backup",
         type=["zip"],
         key=f"upload_restore_{st.session_state['restaurar_counter']}",
-        help="Aceita ZIPs gerados pela funcao 'Gerar backup completo' acima.",
+        help="Aceita ZIPs gerados pela função 'Gerar backup completo' acima.",
     )
 
     if arquivo_zip:
@@ -636,7 +636,7 @@ def _backup_admin():
             )
 
             if total_ok > 0:
-                st.success(f"Restauracao concluída — {total_ok} item(ns) restaurado(s).")
+                st.success(f"Restauração concluída — {total_ok} item(ns) restaurado(s).")
 
             # Master.db
             if resultado["master_restaurado"]:
@@ -669,7 +669,7 @@ def _backup_admin():
                 with st.expander("Ver detalhes", expanded=False):
                     st.caption(
                         "Estas igrejas não existiam no sistema atual e foram "
-                        "registradas com plano **basico** e senha temporaria. "
+                        "registradas com plano **basico** e senha temporária. "
                         "Recomenda-se redefinir a senha e o plano pelo painel."
                     )
                     for slug_r in resultado["igrejas_recriadas"]:
@@ -678,7 +678,7 @@ def _backup_admin():
             # Erros
             if resultado["erros"]:
                 st.error(
-                    f"**{len(resultado['erros'])} erro(s) durante a restauracao:**"
+                    f"**{len(resultado['erros'])} erro(s) durante a restauração:**"
                 )
                 with st.expander("Ver erros", expanded=True):
                     for erro in resultado["erros"]:
@@ -704,9 +704,9 @@ def _configuracoes():
 
     st.subheader("Configurações do sistema")
 
-    st.markdown("#### Contato para recuperacao de senha")
+    st.markdown("#### Contato para recuperação de senha")
     st.caption(
-        "Estas informacoes aparecem na tela de login quando o usuario "
+        "Estas informações aparecem na tela de login quando o usuário "
         "clica em 'Esqueci minha senha'."
     )
 
@@ -728,7 +728,7 @@ def _configuracoes():
             "WhatsApp (com DDD)",
             value=contato_whatsapp,
             placeholder="62999999999",
-            help="Apenas numeros, ex: 62999999999",
+            help="Apenas números, ex: 62999999999",
         )
 
         msg_nova = st.text_area(

@@ -90,13 +90,13 @@ def _salvar(slug, tesoureiro, atualizar=False):
 def _form_novo(slug):
     with st.expander("Cadastrar tesoureiro", expanded=False):
         with st.form("form_novo_tesoureiro", clear_on_submit=True):
-            st.caption("O CPF identifica o responsavel e não será exibido integralmente na listagem.")
+            st.caption("O CPF identifica o responsável e não será exibido integralmente na listagem.")
             nome = st.text_input("Nome completo *")
             cpf = st.text_input("CPF *", placeholder="000.000.000-00")
             usuario = st.text_input(
-                "Usuario de acesso *",
+                "Usuário de acesso *",
                 placeholder="ex: tesouraria.central",
-                help="Use letras minusculas, números, ponto, hifen ou sublinhado.",
+                help="Use letras minúsculas, números, ponto, hífen ou sublinhado.",
             )
             senha = st.text_input("Senha inicial *", type="password")
             confirma_senha = st.text_input("Confirmar senha inicial *", type="password")
@@ -104,11 +104,11 @@ def _form_novo(slug):
             with c1:
                 telefone = st.text_input("Telefone")
                 data_inicio = st.date_input(
-                    "Inicio da atuacao *", value=datetime.date.today(), format="DD/MM/YYYY"
+                    "Início da atuação *", value=datetime.date.today(), format="DD/MM/YYYY"
                 )
             with c2:
                 email = st.text_input("E-mail")
-                principal = st.checkbox("Responsavel principal")
+                principal = st.checkbox("Responsável principal")
             observacoes = st.text_area("Observações")
             if st.form_submit_button("Cadastrar", type="primary"):
                 erros_senha = validar_nova_senha(senha)
@@ -162,10 +162,10 @@ def _form_editar(slug, df):
     id_tesoureiro = int(row["id_tesoureiro"])
     situacao_atual = str(row["situacao"])
     with st.form(f"form_editar_tesoureiro_{id_tesoureiro}"):
-        st.caption("Para preservar o histórico, encerre a atuacao em vez de excluir o registro.")
+        st.caption("Para preservar o histórico, encerre a atuação em vez de excluir o registro.")
         nome = st.text_input("Nome completo *", value=str(row["nome"] or ""))
         cpf = st.text_input("CPF *", value=str(row["cpf"] or ""))
-        usuario = st.text_input("Usuario de acesso *", value=str(row["usuario"] or ""))
+        usuario = st.text_input("Usuário de acesso *", value=str(row["usuario"] or ""))
         senha = st.text_input(
             "Nova senha",
             type="password",
@@ -176,24 +176,24 @@ def _form_editar(slug, df):
         with c1:
             telefone = st.text_input("Telefone", value=str(row["telefone"] or ""))
             data_inicio = st.date_input(
-                "Inicio da atuacao *",
+                "Início da atuação *",
                 value=_data_input(row["data_inicio"], datetime.date.today()),
                 format="DD/MM/YYYY",
             )
         with c2:
             email = st.text_input("E-mail", value=str(row["email"] or ""))
             situacao = st.selectbox(
-                "Situacao", ["Ativo", "Inativo"],
+                "Situação", ["Ativo", "Inativo"],
                 index=0 if situacao_atual == "Ativo" else 1,
             )
         data_fim = st.date_input(
-            "Fim da atuacao",
+            "Fim da atuação",
             value=_data_input(row["data_fim"]),
             format="DD/MM/YYYY",
-            help="Obrigatório ao encerrar a atuacao.",
+            help="Obrigatório ao encerrar a atuação.",
         )
         principal = st.checkbox(
-            "Responsavel principal",
+            "Responsável principal",
             value=bool(row["principal"]),
             disabled=situacao == "Inativo",
         )
@@ -227,7 +227,7 @@ def _form_editar(slug, df):
 def render():
     slug = slug_da_sessao()
     if not slug:
-        st.error("Sessão invalida. Faça login novamente.")
+        st.error("Sessão inválida. Faça login novamente.")
         return
     cabecalho_modulo("Tesoureiros")
 
@@ -238,7 +238,7 @@ def render():
         st.caption("Confirme a senha principal da igreja para administrar credenciais.")
         return
     st.caption(
-        "Cadastre credenciais para os responsaveis financeiros. Tesoureiros ativos "
+        "Cadastre credenciais para os responsáveis financeiros. Tesoureiros ativos "
         "podem entrar no sistema somente para registrar lançamentos."
     )
     df = _carregar(slug)
@@ -247,14 +247,14 @@ def render():
     c1, c2, c3 = st.columns(3)
     c1.metric("Tesoureiros cadastrados", len(df))
     c2.metric("Ativos", ativos)
-    c3.metric("Responsavel principal", "Definido" if principais else "Pendente")
+    c3.metric("Responsável principal", "Definido" if principais else "Pendente")
     if ativos and not principais:
-        st.warning("Defina um responsavel principal ativo para esta congregacao.")
+        st.warning("Defina um responsável principal ativo para esta congregação.")
     _form_novo(slug)
-    st.markdown("#### Responsaveis cadastrados")
+    st.markdown("#### Responsáveis cadastrados")
     if df.empty:
         st.info("Nenhum tesoureiro cadastrado.")
         return
     st.dataframe(_tabela_resumo(df), use_container_width=True, hide_index=True)
-    st.markdown("#### Editar ou encerrar atuacao")
+    st.markdown("#### Editar ou encerrar atuação")
     _form_editar(slug, df)

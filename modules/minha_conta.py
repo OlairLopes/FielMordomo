@@ -39,31 +39,31 @@ LOGGER = logging.getLogger(__name__)
 OPCOES_DIAS = [30, 60, 90, 120]
 MODULOS_LIBERAVEIS = {
     "cadastros": "Membros",
-    "lancamentos": "Lancamentos",
-    "relatorios": "Relatorios",
+    "lancamentos": "Lançamentos",
+    "relatorios": "Relatórios",
     "dashboard": "Dashboard",
     "geo_frequencia": "Monitoramento Geo",
-    "ebd": "Escola Biblica",
+    "ebd": "Escola Bíblica",
     "gfc": "Grupos Familiares",
-    "orhafe": "Circulo de Oracao",
-    "obreiros": "Reuniao de Obreiros",
+    "orhafe": "Círculo de Oração",
+    "obreiros": "Reunião de Obreiros",
     "eventos": "Agenda",
     "visitantes": "Visitantes",
-    "pedidos_oracao": "Pedidos de Oracao",
-    "contribuicoes": "Contribuicoes",
+    "pedidos_oracao": "Pedidos de Oração",
+    "contribuicoes": "Contribuições",
     "documentos": "Documentos",
-    "aniversariantes": "Aniversarios",
+    "aniversariantes": "Aniversários",
 }
 SITUACOES_ACESSO = ["Ativo", "Inativo", "Bloqueado"]
 MENSAGEM_ESCALA_EBD_PADRAO = """Paz do Senhor, {nome}!
 
-Voce esta escalado(a) para servir na Escola Bíblica.
+Você está escalado(a) para servir na Escola Bíblica.
 Data: {data}
 Classe: {classe}
-Funcao: {funcao}
+Função: {funcao}
 Tema: {tema}
 
-Contamos com sua presenca e dedicacao. Deus abencoe!"""
+Contamos com sua presença e dedicação. Deus abençoe!"""
 
 
 def _encerrar_sessao():
@@ -250,7 +250,7 @@ def _render_secao_acesso_restrito(slug, op_membros, df_membros, config):
                 nome = row_membro.get("nome", "")
                 telefone = row_membro.get("telefone", "")
             c3, c4 = st.columns(2)
-            usuario = c3.text_input("Usuario", key=f"{campo_id}_usuario_novo")
+            usuario = c3.text_input("Usuário", key=f"{campo_id}_usuario_novo")
             senha = c4.text_input(
                 config["rotulo_credencial"],
                 type="password",
@@ -305,7 +305,7 @@ def _render_secao_acesso_restrito(slug, op_membros, df_membros, config):
             with st.form(f"form_editar_{campo_id}_{id_registro}"):
                 c1, c2 = st.columns(2)
                 nome = c1.text_input("Nome", value=row["nome"])
-                usuario = c2.text_input("Usuario", value=row["usuario"])
+                usuario = c2.text_input("Usuário", value=row["usuario"])
                 c3, c4 = st.columns(2)
                 nova_senha = c3.text_input(
                     config["rotulo_nova_credencial"],
@@ -314,7 +314,7 @@ def _render_secao_acesso_restrito(slug, op_membros, df_membros, config):
                     help="Deixe em branco para manter a senha atual.",
                 )
                 situacao = c4.selectbox(
-                    "Situacao",
+                    "Situação",
                     ["Ativo", "Inativo"],
                     index=0 if row.get("situacao") == "Ativo" else 1,
                     key=f"{campo_id}_situacao_{id_registro}",
@@ -355,8 +355,8 @@ def _render_controle_acessos(slug):
     st.divider()
     st.markdown("### Controle de acessos")
     st.caption(
-        "Ative, inative ou bloqueie usuarios operacionais e libere módulos extras "
-        "sem conceder acesso a areas sensiveis como Backup, Tesoureiros e Minha Conta."
+        "Ative, inative ou bloqueie usuários operacionais e libere módulos extras "
+        "sem conceder acesso a áreas sensíveis como Backup, Tesoureiros e Minha Conta."
     )
     try:
         acessos = listar_acessos_usuarios(slug)
@@ -366,7 +366,7 @@ def _render_controle_acessos(slug):
         return
 
     if acessos.empty:
-        st.info("Nenhum usuario operacional cadastrado.")
+        st.info("Nenhum usuário operacional cadastrado.")
         return
 
     st.dataframe(
@@ -378,7 +378,7 @@ def _render_controle_acessos(slug):
         f'{row["tipo"]} - {row["nome"]} ({row["usuario"]})': row
         for _, row in acessos.iterrows()
     }
-    selecionado = st.selectbox("Usuario para configurar", list(opcoes.keys()))
+    selecionado = st.selectbox("Usuário para configurar", list(opcoes.keys()))
     row = opcoes[selecionado]
     tipo_login = row["tipo_login"]
     id_usuario = int(row["id_usuario"])
@@ -387,16 +387,16 @@ def _render_controle_acessos(slug):
     with st.form(f"form_controle_acesso_{tipo_login}_{id_usuario}"):
         situacao_atual = row.get("situacao") if row.get("situacao") in SITUACOES_ACESSO else "Ativo"
         situacao = st.selectbox(
-            "Situacao do acesso",
+            "Situação do acesso",
             SITUACOES_ACESSO,
             index=SITUACOES_ACESSO.index(situacao_atual),
         )
         modulos = st.multiselect(
-            "Modulos extras liberados",
+            "Módulos extras liberados",
             list(MODULOS_LIBERAVEIS.keys()),
             default=[m for m in permissoes_atuais if m in MODULOS_LIBERAVEIS],
             format_func=lambda chave: MODULOS_LIBERAVEIS.get(chave, chave),
-            help="Permissoes padrao do perfil continuam ativas. Aqui voce adiciona apenas liberacoes extras.",
+            help="Permissões padrão do perfil continuam ativas. Aqui você adiciona apenas liberações extras.",
         )
         if st.form_submit_button("Salvar controle de acesso", type="primary"):
             try:
@@ -408,17 +408,17 @@ def _render_controle_acessos(slug):
                 logging.exception("minha_conta._render_controle_acessos: erro tratado")
                 st.error(str(exc))
 
-    with st.expander("Redefinir senha ou PIN deste usuario", expanded=False):
+    with st.expander("Redefinir senha ou PIN deste usuário", expanded=False):
         st.warning(
             "Esta ação não mostra a senha antiga. Ela substitui a credencial atual "
-            "por uma temporaria. Entregue a nova credencial somente ao proprio usuario."
+            "por uma temporária. Entregue a nova credencial somente ao próprio usuário."
         )
         confirmar_reset = st.checkbox(
-            "Confirmo que validei a identidade do usuario antes de redefinir o acesso",
+            "Confirmo que validei a identidade do usuário antes de redefinir o acesso",
             key=f"confirmar_reset_{tipo_login}_{id_usuario}",
         )
         if st.button(
-            "Gerar credencial temporaria",
+            "Gerar credencial temporária",
             type="primary",
             disabled=not confirmar_reset,
             key=f"btn_reset_senha_{tipo_login}_{id_usuario}",
@@ -432,10 +432,10 @@ def _render_controle_acessos(slug):
                 LOGGER.exception("Nao foi possivel redefinir a credencial do usuario.")
                 st.error(str(exc))
             else:
-                st.success("Credencial temporaria gerada. Copie agora; ela nao sera exibida novamente.")
+                st.success("Credencial temporária gerada. Copie agora; ela não será exibida novamente.")
                 st.code(credencial_temporaria)
                 st.caption(
-                    "Oriente o usuario a entrar com esta credencial e alterar a senha "
+                    "Oriente o usuário a entrar com esta credencial e alterar a senha "
                     "assim que acessar o sistema."
                 )
 
@@ -447,7 +447,7 @@ def render():
     igreja = st.session_state.get("igreja", {})
 
     if not isinstance(igreja, dict) or not igreja or not slug:
-        st.error("Sessão invalida. Faça login novamente.")
+        st.error("Sessão inválida. Faça login novamente.")
         return
 
     st.markdown("### Dados da igreja")
@@ -472,7 +472,7 @@ def render():
     )
 
     st.divider()
-    st.markdown("### Configuracoes da igreja")
+    st.markdown("### Configurações da igreja")
     st.caption("Personalize critérios usados nos relatórios, dashboard e comprovantes.")
 
     try:
@@ -541,20 +541,20 @@ Pedido:
                 "  (trimestral)" if x == 90 else
                 "  (quadrimestral)"
             ),
-            help="Padrao do sistema: 30 dias.",
+            help="Padrão do sistema: 30 dias.",
         )
 
         assinatura_nova = st.text_input(
             "Nome da assinatura nos comprovantes",
             value=str(assinatura_atual or "Responsavel"),
             max_chars=100,
-            help="Exemplo: Pr. Joao Silva ou Tesoureiro Responsavel.",
+            help="Exemplo: Pr. Joao Silva ou Tesoureiro Responsável.",
         )
 
-        st.markdown("**Saude financeira**")
+        st.markdown("**Saúde financeira**")
         st.caption(
-            "Informe a reserva financeira separada para emergencias e a meta de cobertura. "
-            "Esses valores alimentam o painel de saude financeira."
+            "Informe a reserva financeira separada para emergências e a meta de cobertura. "
+            "Esses valores alimentam o painel de saúde financeira."
         )
         reserva_nova = st.text_input(
             "Reserva financeira disponível",
@@ -571,8 +571,8 @@ Pedido:
 
         st.markdown("**Mensagem da escala da Escola Bíblica**")
         st.caption(
-            "Use as variaveis {nome}, {data}, {classe}, {funcao} e {tema}. "
-            "Elas serao preenchidas automaticamente ao gerar o aviso pelo WhatsApp."
+            "Use as variáveis {nome}, {data}, {classe}, {funcao} e {tema}. "
+            "Elas serão preenchidas automaticamente ao gerar o aviso pelo WhatsApp."
         )
         mensagem_ebd_nova = st.text_area(
             "Modelo da mensagem WhatsApp para professores da Escola Bíblica",
@@ -583,7 +583,7 @@ Pedido:
         st.markdown("**Atualização cadastral pública**")
         st.caption(
             "Código divulgado internamente para membros atualizarem ou enviarem "
-            "pre-cadastro pela página institucional."
+            "pré-cadastro pela página institucional."
         )
         codigo_cadastro_novo = st.text_input(
             "Código de atualização cadastral",
@@ -592,29 +592,29 @@ Pedido:
             help="Exemplo: AD2026 ou MEMBROS2026.",
         )
 
-        st.markdown("**Pedidos de oracao e visita pastoral**")
+        st.markdown("**Pedidos de oração e visita pastoral**")
         st.caption(
-            "Configure o contato pastoral que recebera notificacoes. "
-            "Pastores auxiliares ativos com telefone cadastrado também serao notificados."
+            "Configure o contato pastoral que recebera notificações. "
+            "Pastores auxiliares ativos com telefone cadastrado também serão notificados."
         )
         p1, p2 = st.columns(2)
         nome_pastor_oracao_novo = p1.text_input(
-            "Nome do pastor responsavel",
+            "Nome do pastor responsável",
             value=str(nome_pastor_oracao_atual or "Pastor"),
             max_chars=100,
         )
         whatsapp_pastor_oracao_novo = p2.text_input(
-            "WhatsApp do pastor para pedidos de oracao",
+            "WhatsApp do pastor para pedidos de oração",
             value=str(whatsapp_pastor_oracao_atual or ""),
             placeholder="Ex.: 62999999999",
             max_chars=20,
         )
         st.caption(
-            "Use as variaveis {congregacao}, {nome}, {tipo}, {motivo}, "
+            "Use as variáveis {congregacao}, {nome}, {tipo}, {motivo}, "
             "{privacidade}, {confidencial}, {visita}, {horario} e {pedido}."
         )
         mensagem_oracao_nova = st.text_area(
-            "Modelo da mensagem WhatsApp para pedidos de oracao",
+            "Modelo da mensagem WhatsApp para pedidos de oração",
             value=str(mensagem_oracao_atual or ""),
             height=180,
         )
@@ -663,7 +663,7 @@ Pedido:
     st.divider()
     st.markdown("### Subcategorias de despesas")
     st.caption(
-        "Cadastre as classificacoes usadas nos lançamentos de saída. "
+        "Cadastre as classificações usadas nos lançamentos de saída. "
         "Essa lista pertence a esta igreja e aparece no módulo Lançamentos."
     )
 
@@ -687,7 +687,7 @@ Pedido:
         nova_subcategoria = st.text_input(
             "Nova subcategoria",
             max_chars=80,
-            placeholder="Exemplo: Agua, Energia, Missoes, Manutencao...",
+            placeholder="Exemplo: Agua, Energia, Missões, Manutenção...",
         )
         if st.form_submit_button("Adicionar subcategoria", type="primary"):
             nome = nova_subcategoria.strip()
@@ -704,7 +704,7 @@ Pedido:
                         st.toast("Subcategoria adicionada!")
                         st.rerun()
                     else:
-                        st.warning("Essa subcategoria já existe ou e invalida.")
+                        st.warning("Essa subcategoria já existe ou e inválida.")
 
     if subcategorias:
         with st.form("form_excluir_subcategoria"):
@@ -712,8 +712,8 @@ Pedido:
                 "Subcategoria para excluir",
                 subcategorias,
                 help=(
-                    "A exclusao remove a opcao da lista. Lancamentos antigos "
-                    "continuam preservando o texto ja salvo."
+                    "A exclusão remove a opção da lista. Lançamentos antigos "
+                    "continuam preservando o texto já salvo."
                 ),
             )
             confirmar_remocao = st.checkbox(
@@ -746,7 +746,7 @@ Pedido:
         st.error("Não foi possível verificar a configuração da senha pastoral.")
     else:
         if pastoral_configurada:
-            st.success("Senha pastoral cadastrada. Use o formulario para substitui-la.")
+            st.success("Senha pastoral cadastrada. Use o formulário para substitui-la.")
         else:
             st.warning("Cadastre uma senha pastoral para liberar o acompanhamento pastoral.")
 
