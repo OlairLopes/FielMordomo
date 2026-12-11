@@ -46,7 +46,7 @@ from data.repository import (
     listar_geo_presencas,
     _tenant_db,
 )
-from utils.helpers import gerar_csv, slug_da_sessao, solicitar_autorizacao
+from utils.helpers import cabecalho_modulo, gerar_csv, slug_da_sessao, solicitar_autorizacao
 
 
 # ─── Constantes ────────────────────────────────────────────────────────
@@ -2631,7 +2631,7 @@ def render():
 
     slug = slug_da_sessao()
 
-    st.subheader("Monitoramento por Localização")
+    cabecalho_modulo("Monitoramento por Localização")
     st.caption(
         "Controle de presença por georreferenciamento usando o GPS do celular. "
         "Envio de mensagens automatizadas para presentes e ausentes."

@@ -12,7 +12,7 @@ from data.repository import (
     carregar_cadastros, listar_documentos_emitidos, obter_logo_igreja,
     registrar_documento_emitido,
 )
-from modules.institucional import render_barra_publica
+from modules.institucional import render_pagina_publica
 from modules.pix_brcode import gerar_qr_png
 from utils.helpers import slug_da_sessao
 from utils.helpers import cabecalho_modulo
@@ -536,11 +536,20 @@ def _texto_certificado(tipo, igreja_nome, membro, dados):
 
 def pagina_verificacao(slug, codigo):
     """Pagina publica (?verificar=<slug>.<codigo>), sem login."""
-    render_barra_publica()
+    render_pagina_publica(
+        "fm-verificar-pagina", lambda: _conteudo_verificacao(slug, codigo)
+    )
+
+
+def _conteudo_verificacao(slug, codigo):
     igreja = buscar_igreja_por_slug(slug)
     documento = buscar_documento_emitido(slug, codigo) if igreja else None
 
-    st.title("Verificação de documento")
+    st.markdown(
+        '<div class="fm-public-hero"><h1>Verificação de documento</h1>'
+        "<p>Confira se um documento foi emitido pela igreja.</p></div>",
+        unsafe_allow_html=True,
+    )
     if not documento:
         st.error("Documento não encontrado. Confira o código no documento ou peça uma nova via à igreja.")
         return

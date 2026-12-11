@@ -19,7 +19,11 @@ from urllib.parse import urlsplit
 
 import streamlit as st
 
-from utils.tokens import definir_idioma_pagina, injetar_estilos_publicos
+from utils.tokens import (
+    CSS_OCULTAR_BLOCOS_SO_ESTILO,
+    definir_idioma_pagina,
+    injetar_estilos_publicos,
+)
 
 
 LOGGER = logging.getLogger(__name__)
@@ -468,6 +472,7 @@ def _botao_inicio_sidebar(key, pagina_destino):
 
 def _injetar_css():
     definir_idioma_pagina()
+    st.markdown(CSS_OCULTAR_BLOCOS_SO_ESTILO, unsafe_allow_html=True)
     st.markdown(
         """
         <meta name="google" content="notranslate">

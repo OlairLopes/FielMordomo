@@ -10,7 +10,7 @@ from data.repository import (
     PIX_QR_EXTENSOES, obter_pix_qr_igreja, remover_pix_qr_igreja,
     rejeitar_contribuicao_online, salvar_pix_igreja, salvar_pix_qr_igreja,
 )
-from modules.institucional import render_barra_publica
+from modules.institucional import render_pagina_publica
 from utils.tokens import definir_idioma_pagina
 from modules.lancamentos import CATEGORIAS_ENTRADA
 from modules.pix_brcode import gerar_payload_pix, gerar_qr_png
@@ -45,9 +45,6 @@ _CSS_CONTRIBUICAO = """
     --fm-surface: #F6F8FB;
 }
 .stApp { background: var(--fm-surface); }
-/* A barra de menu ocupa a largura da tela; so o formulario fica estreito. */
-.fm-navbar-wrap { width: 100vw !important; position: relative; left: 50%; margin-left: -50vw !important; }
-.block-container { max-width: 720px !important; padding-top: 2rem !important; }
 html, body, .stApp, p, label, input, button, [data-testid="stMarkdownContainer"] {
     font-family: 'Public Sans', -apple-system, 'Segoe UI', Arial, sans-serif;
     color: var(--fm-ink);
@@ -90,7 +87,10 @@ def _passo(numero, titulo):
 def pagina_publica(slug):
     """Pagina publica de contribuicao (?contribuir=<slug>), sem login."""
     definir_idioma_pagina()
-    render_barra_publica()
+    render_pagina_publica("fm-contribuir-pagina", lambda: _conteudo_pagina_publica(slug))
+
+
+def _conteudo_pagina_publica(slug):
     st.markdown(_CSS_CONTRIBUICAO, unsafe_allow_html=True)
     igreja = buscar_igreja_por_slug(slug)
     if not igreja:

@@ -9,7 +9,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from data.repository import carregar_dashboard_ministerio, listar_ministerios
-from utils.helpers import formatar_moeda, gerar_csv
+from utils.helpers import cabecalho_modulo, formatar_moeda, gerar_csv
 
 
 LOGGER = logging.getLogger(__name__)
@@ -301,16 +301,20 @@ def render(ministerio_fixo=None):
     """Painel consolidado. Sem `ministerio_fixo`, o administrador escolhe o ministerio.
     Com ele ({id, nome, slug}), mostra so esse ministerio, sem seletor (painel da sede)."""
     _injetar_css()
-    titulo = _escape(ministerio_fixo["nome"]) if ministerio_fixo else "Dashboard Ministerial"
-    st.markdown(
-        f"""
-        <div class="min-hero">
-          <h1>{titulo}</h1>
-          <p>Visao financeira consolidada das congregacoes vinculadas ao ministerio.</p>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
+    if ministerio_fixo:
+        # Painel da sede, dentro do sistema da igreja: titulo padrao das telas internas.
+        cabecalho_modulo(ministerio_fixo["nome"])
+        st.caption("Visão financeira consolidada das congregações vinculadas ao ministério.")
+    else:
+        st.markdown(
+            """
+            <div class="min-hero">
+              <h1>Dashboard Ministerial</h1>
+              <p>Visao financeira consolidada das congregacoes vinculadas ao ministerio.</p>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
 
     hoje = datetime.date.today()
     inicio_padrao = hoje.replace(day=1)

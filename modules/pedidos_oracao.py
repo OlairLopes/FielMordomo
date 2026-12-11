@@ -313,10 +313,16 @@ def _congregacoes_publicas(slug):
 
 
 def render_publico():
-    st.markdown("## Pedidos de Oração e Visita Pastoral")
-    st.caption(
-        "Registre pedidos de oração, atendimento no gabinete ou visita pastoral. "
-        "Membros podem ser selecionados pelo cadastro; não membros podem ser informados manualmente."
+    # Cartao de titulo no mesmo padrao da Agenda (estilo .fm-public-hero
+    # definido em modules.institucional._css_subpagina).
+    st.markdown(
+        '<div class="fm-public-hero">'
+        "<h1>Pedidos de Oração e Visita Pastoral</h1>"
+        "<p>Registre pedidos de oração, atendimento no gabinete ou visita pastoral. "
+        "Membros podem ser selecionados pelo cadastro; não membros podem ser "
+        "informados manualmente.</p>"
+        "</div>",
+        unsafe_allow_html=True,
     )
 
     slug = st.session_state.get("oracao_slug")
