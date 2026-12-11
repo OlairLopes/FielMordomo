@@ -2410,7 +2410,7 @@ def _render_auto_checkin_via_link(slug, token):
         )
         st.error(
             "**Link inválido ou expirado.**\n\n"
-            "Verifique se o link recebido esta completo. "
+            "Verifique se o link recebido está completo. "
             "Se o problema persistir, solicite um novo link."
         )
         return

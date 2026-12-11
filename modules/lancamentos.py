@@ -1538,7 +1538,7 @@ def modal_excluir_lancamento(slug, sel):
     data_str = data_fmt.strftime("%d/%m/%Y") if pd.notna(data_fmt) else "-"
 
     st.warning(
-        f"Você esta prestes a excluir o lançamento:\n\n"
+        f"Você está prestes a excluir o lançamento:\n\n"
         f"**Cupom #{str(id_lanc).zfill(6)}**\n\n"
         f"- Data: {data_str}\n"
         f"- Tipo: {tipo} / {categoria}\n"
