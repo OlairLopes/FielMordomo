@@ -6,7 +6,7 @@ import pandas as pd
 
 from data.models import Igreja
 from data.repository import (
-    listar_igrejas, criar_igreja, atualizar_igreja,
+    listar_igrejas, criar_igreja, atualizar_igreja, plano_efetivo,
     excluir_igreja, redefinir_senha_igreja,
     slugify, hash_senha, alterar_senha_super_admin,
     salvar_logo_sistema, obter_logo_sistema,
@@ -20,6 +20,7 @@ from data.repository import (
 )
 from utils.helpers import confirmar_exclusao
 from admin.dashboard_geral import render_dashboard_geral
+from admin.ministerios import render_ministerios
 
 PLANOS = ["basico", "profissional", "premium"]
 
@@ -28,8 +29,8 @@ def render():
     st.title("FielMordomo — Painel Admin")
     st.caption("Gerenciamento de igrejas e planos")
 
-    aba1, aba2, aba3, aba4, aba5, aba6, aba7 = st.tabs([
-        "Igrejas", "Nova igreja", "Logos", "Subcategorias", "Backup", "Configuracoes",
+    aba1, aba2, aba_min, aba3, aba4, aba5, aba6, aba7 = st.tabs([
+        "Igrejas", "Nova igreja", "Ministérios", "Logos", "Subcategorias", "Backup", "Configuracoes",
         "📊 Dashboard Geral"
     ])
 
@@ -37,6 +38,8 @@ def render():
         _listar_igrejas()
     with aba2:
         _criar_igreja()
+    with aba_min:
+        render_ministerios()
     with aba3:
         _gerenciar_logos()
     with aba4:
@@ -100,6 +103,12 @@ def _listar_igrejas():
         index=PLANOS.index(plano_atual) if plano_atual in PLANOS else 0,
         key=kp + "plano",
     )
+    efetivo = plano_efetivo(str(sel["slug"]), plano_atual)
+    if efetivo != plano_atual:
+        st.info(
+            f"Esta igreja usa o plano **{efetivo}** do seu ministério. "
+            "O plano escolhido aqui só vale se ela sair do ministério ou se o ministério ficar sem plano."
+        )
 
     ativa_atual = (
         bool(int(sel["ativa"]))

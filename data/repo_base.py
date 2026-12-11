@@ -1549,14 +1549,18 @@ def _dados_lancamento_validados(conn, l, lote_id=""):
 def listar_ministerios(incluir_inativos=False):
     with _conn(MASTER_DB) as conn:
         _garantir_ministerio_padrao(conn)
+        colunas = {r[1] for r in conn.execute("PRAGMA table_info(ministerios)").fetchall()}
+        if "plano" not in colunas:
+            conn.execute("ALTER TABLE ministerios ADD COLUMN plano TEXT DEFAULT ''")
         where = "" if incluir_inativos else "WHERE m.ativo=1"
         return _read_sql_query_formatado(
             f"""SELECT m.id, m.nome, m.slug, m.ativo, m.criado_em,
+                       COALESCE(m.plano, '') AS plano,
                        COUNT(mi.igreja_id) AS qtd_igrejas
                 FROM ministerios m
                 LEFT JOIN ministerio_igrejas mi ON mi.ministerio_id=m.id
                 {where}
-                GROUP BY m.id, m.nome, m.slug, m.ativo, m.criado_em
+                GROUP BY m.id, m.nome, m.slug, m.ativo, m.criado_em, m.plano
                 ORDER BY m.nome""",
             conn,
         )

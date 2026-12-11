@@ -25,7 +25,7 @@ from data.repository import (
     autenticar_pastor_auxiliar, autenticar_recepcao,
     autenticar_recepcao_por_cpf4, autenticar_secretario_geral,
     carregar_tesoureiros, inicializar_master, listar_ebd_secretarios,
-    formatar_telefone,
+    formatar_telefone, plano_efetivo,
     listar_gfc_grupos, listar_gfc_secretarias, listar_igrejas, listar_orhafe_secretarias, listar_pastores_auxiliares,
     listar_recepcao_usuarios, listar_secretarios_gerais,
     obter_logo_sistema, obter_config,
@@ -157,6 +157,19 @@ def _normalizar_whatsapp(numero: str) -> str:
     return numero
 
 
+def _com_plano_efetivo(igreja):
+    """Aplica o plano do ministerio, se houver. Guarda o plano proprio em 'plano_proprio'."""
+    if not isinstance(igreja, dict) or not igreja.get("slug"):
+        return igreja
+    dados = dict(igreja)
+    try:
+        dados["plano_proprio"] = dados.get("plano", "basico")
+        dados["plano"] = plano_efetivo(dados["slug"], dados.get("plano"))
+    except Exception:
+        logging.exception("auth._com_plano_efetivo: falha na igreja %s", dados.get("slug"))
+    return dados
+
+
 def _iniciar_sessao(
     modo: str,
     igreja=None,
@@ -172,7 +185,7 @@ def _iniciar_sessao(
     st.session_state["autenticado"] = True
     st.session_state["modo"] = modo
     if igreja is not None:
-        st.session_state["igreja"] = igreja
+        st.session_state["igreja"] = _com_plano_efetivo(igreja)
     if tesoureiro is not None:
         st.session_state["tesoureiro"] = tesoureiro
     if secretario_ebd is not None:
