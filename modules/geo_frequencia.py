@@ -2185,7 +2185,7 @@ def _render_frequencia(slug):
 
     filtro = st.radio(
         "Filtro",
-        ["Todos", "Presentes", "Ausentes"],
+        ["Todos", "Presentes", "Ausentes", "Reconhecimento facial"],
         horizontal=True,
         key="filtro_freq",
     )
@@ -2195,6 +2195,9 @@ def _render_frequencia(slug):
         view = view[view["presente"]]
     elif filtro == "Ausentes":
         view = view[~view["presente"]]
+    elif filtro == "Reconhecimento facial":
+        # Presencas gravadas pelo agente da entrada (status definido em _resultado_reconhecimento_facial).
+        view = view[view["status"].astype(str).str.contains("reconhecimento facial", case=False, na=False)]
 
     view["distancia_m"] = pd.to_numeric(view["distancia_m"], errors="coerce").round(0)
     view = view.rename(columns={

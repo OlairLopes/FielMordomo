@@ -158,6 +158,7 @@ def biometria_eventos_em_andamento(
             abertos.append({
                 "id_evento": int(dados["id_evento"]),
                 "nome": str(dados.get("nome", "") or ""),
+                "hora_inicio": str(config.get("hora_inicio", "") or ""),
                 "status": status,
             })
     return {"eventos": abertos}

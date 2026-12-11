@@ -1,12 +1,14 @@
 """CLI do agente.
 
   python -m agente_facial --config agente_facial/config.json executar
+  python -m agente_facial --config agente_facial/config.json --log agente_facial/agente.log executar
   python -m agente_facial --config agente_facial/config.json sincronizar
   python -m agente_facial --config agente_facial/config.json cadastrar --id 12 --foto foto.jpg
   python -m agente_facial --config agente_facial/config.json cadastrar --id 12 --camera
 """
 import argparse
 import logging
+import logging.handlers
 import sys
 
 import cv2
@@ -45,6 +47,7 @@ def _cadastrar(cfg, api, banco, id_cadastro: int, imagem) -> None:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="agente_facial")
     parser.add_argument("--config", required=True, help="caminho do config.json")
+    parser.add_argument("--log", help="arquivo de log (rotativo, 5 MB x 3). Sem ele, so no terminal.")
     sub = parser.add_subparsers(dest="comando", required=True)
     sub.add_parser("executar", help="roda o reconhecimento continuo na entrada")
     sub.add_parser("sincronizar", help="apaga vetores de consentimentos revogados")
@@ -55,7 +58,11 @@ def main(argv=None) -> int:
     origem.add_argument("--camera", action="store_true", help="captura um frame da camera")
     args = parser.parse_args(argv)
 
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    handlers = [logging.StreamHandler()]
+    if args.log:
+        handlers.append(logging.handlers.RotatingFileHandler(
+            args.log, maxBytes=5 * 1024 * 1024, backupCount=3, encoding="utf-8"))
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s", handlers=handlers)
     try:
         cfg = cfg_mod.carregar(args.config)
     except (OSError, ValueError) as ex:

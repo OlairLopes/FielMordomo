@@ -6,5 +6,6 @@
   "banco_local": "agente_facial/vetores.db",
   "intervalo_amostragem_s": 1.0,
   "cooldown_min": 10,
-  "intervalo_sincronizacao_min": 10
+  "intervalo_sincronizacao_min": 10,
+  "id_evento": null
 }
