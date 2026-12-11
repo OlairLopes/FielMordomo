@@ -34,8 +34,10 @@ def sincronizar(cfg, banco, api) -> None:
         LOGGER.info("Vetores apagados por revogacao de consentimento: %d", apagados)
 
 
-def executar(cfg, banco, api) -> None:
+def executar(cfg, banco, api, camera=abrir_camera, max_leituras=None) -> None:
+    """Loop principal. `camera` e `max_leituras` existem para teste; em uso normal ficam padrao."""
     cooldown = Cooldown(cfg.cooldown_min * 60)
+    leituras = 0
     sincronizar(cfg, banco, api)
     ultima_sync = time.monotonic()
     ultima_amostra = 0.0
@@ -43,8 +45,10 @@ def executar(cfg, banco, api) -> None:
 
     cap = None
     while True:
+        if max_leituras is not None and leituras >= max_leituras:
+            return
         if cap is None:
-            cap = abrir_camera(cfg.rtsp_url)
+            cap = camera(cfg.rtsp_url)
             if cap is None:
                 LOGGER.warning("Camera indisponivel. Nova tentativa em %ds.", ESPERA_RECONEXAO_S)
                 time.sleep(ESPERA_RECONEXAO_S)
@@ -52,6 +56,7 @@ def executar(cfg, banco, api) -> None:
             LOGGER.info("Camera conectada.")
 
         ok, frame = cap.read()
+        leituras += 1
         if not ok or frame is None:
             LOGGER.warning("Falha ao ler a camera. Reconectando.")
             cap.release()
@@ -77,7 +82,7 @@ def executar(cfg, banco, api) -> None:
 
         if agora - evento_cache[0] >= INTERVALO_EVENTO_S:
             try:
-                evento_cache = (agora, escolher_evento(api.eventos_em_andamento()))
+                evento_cache = (agora, escolher_evento(api.eventos_em_andamento(), cfg.id_evento))
             except (ErroApi, OSError) as ex:
                 LOGGER.warning("Nao foi possivel consultar eventos: %s", ex)
                 evento_cache = (agora, None)

@@ -14,6 +14,7 @@ class Config:
     intervalo_amostragem_s: float = 1.0
     cooldown_min: int = 10
     intervalo_sincronizacao_min: int = 10
+    id_evento: int | None = None
 
 
 OBRIGATORIOS = ("slug", "api_url", "chave", "rtsp_url")

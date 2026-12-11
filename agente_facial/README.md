@@ -40,6 +40,8 @@ copy agente_facial\config.exemplo.json agente_facial\config.json
 
 Preencha `slug`, `api_url`, `chave` e `rtsp_url`. Este arquivo tem a chave da API e a senha da câmera: não compartilhe nem versione.
 
+Opcional: `id_evento` fixa o evento em que o agente registra presença. Deixe `null` para o agente escolher sozinho (veja "Qual evento recebe a presença").
+
 ## 5. Cadastrar rostos
 
 Antes, o membro precisa ter o termo aceito na ficha (aba Biometria).
@@ -52,21 +54,48 @@ Use `--foto arquivo.jpg` se preferir uma foto. A imagem precisa ter exatamente u
 
 ## 6. Rodar na entrada
 
+Para testar no terminal:
+
 ```
 python -m agente_facial --config agente_facial\config.json executar
 ```
 
-Para iniciar sozinho com o computador, crie uma tarefa no Agendador de Tarefas do Windows com o gatilho "Ao fazer logon" e o comando acima. Para rodar como serviço, use o NSSM.
+Para iniciar sozinho no logon do Windows, com reinício automático a cada 1 minuto se parar e log em `agente_facial\agente.log`:
+
+```
+powershell -ExecutionPolicy Bypass -File agente_facial\instalar_tarefa.ps1 -SomenteMostrar   # confere antes
+powershell -ExecutionPolicy Bypass -File agente_facial\instalar_tarefa.ps1                   # instala
+powershell -ExecutionPolicy Bypass -File agente_facial\instalar_tarefa.ps1 -Remover          # remove
+```
+
+A tarefa roda como o usuário que a instalou, então o computador precisa entrar nesse usuário ao ligar.
 
 Enquanto roda, o agente:
 
 - registra presença apenas com evento aberto (captura habilitada e dentro da janela de horário);
 - registra cada pessoa no máximo uma vez a cada `cooldown_min` minutos por evento;
+- tenta de novo no frame seguinte se a nuvem não responder;
 - sincroniza os consentimentos a cada `intervalo_sincronizacao_min` minutos;
 - reconecta sozinho se a câmera cair.
 
+### Qual evento recebe a presença
+
+- Com `id_evento` no config.json: sempre esse evento, se estiver aberto. Se estiver fechado, nada é registrado.
+- Sem `id_evento`: o evento aberto que começou mais recentemente (maior hora de início). Eventos sem hora de início ficam por último.
+
+### Desempenho de referência
+
+Medido num Intel Core de 4ª geração (2013), com frames na resolução da iM7+ 3MP (2304×1296):
+
+| Situação | Tempo por frame |
+|---|---|
+| Só detecção (frame sem rosto) | ~63 ms |
+| Cada rosto reconhecido | +~98 ms |
+| Frame com 5 rostos | ~550 ms |
+
+O agente analisa 1 frame por segundo (`intervalo_amostragem_s`), então até essa máquina antiga sobra folga. Meça no computador da igreja antes de diminuir esse intervalo.
+
 ## Limites conhecidos
 
-- Com mais de um evento aberto ao mesmo tempo, o agente usa o primeiro da lista.
 - A taxa de acerto e de falso positivo ainda não foi medida com muitas pessoas. Antes de usar na porta, faça um teste controlado.
 - Os vetores estão em um único computador. Um backup desse arquivo também é dado biométrico: trate como tal.

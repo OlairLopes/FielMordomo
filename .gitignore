@@ -33,3 +33,4 @@ _backup_acentuacao/
 modelos_faciais/
 agente_facial/config.json
 agente_facial/vetores.db
+agente_facial/agente.log*

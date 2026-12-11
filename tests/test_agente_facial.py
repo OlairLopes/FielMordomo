@@ -217,3 +217,108 @@ def test_sincronizar_com_api_fora_nao_apaga_nada(tmp_path):
     b.salvar(1, [1.0])
     sincronizar(_CfgFalsa(), b, _ApiFalsa(erro=ErroApi(503, "indisponivel")))
     assert sorted(b.todos()) == [1]
+
+
+# ─── escolha do evento (item 9) ───────────────────────────────────────
+
+def test_escolher_evento_usa_o_que_comecou_mais_recentemente():
+    eventos = [
+        {"id_evento": 1, "hora_inicio": "08:00"},
+        {"id_evento": 2, "hora_inicio": "19:00"},
+        {"id_evento": 3, "hora_inicio": ""},
+    ]
+    assert escolher_evento(eventos)["id_evento"] == 2
+
+
+def test_escolher_evento_fixo_so_se_estiver_aberto():
+    eventos = [{"id_evento": 1, "hora_inicio": "08:00"}, {"id_evento": 2, "hora_inicio": "19:00"}]
+    assert escolher_evento(eventos, id_fixo=1)["id_evento"] == 1
+    assert escolher_evento(eventos, id_fixo=99) is None
+
+
+# ─── loop do agente com camera e API falsas (item 7) ──────────────────
+
+class _CameraFalsa:
+    def __init__(self, frames):
+        self._frames = frames
+        self.liberada = False
+
+    def read(self):
+        return True, object()
+
+    def release(self):
+        self.liberada = True
+
+
+class _ApiLoop:
+    def __init__(self, eventos, falhar_registro=0):
+        self.eventos = eventos
+        self.registros = []
+        self._falhas = falhar_registro
+
+    def consentimentos_ativos(self):
+        return [5]
+
+    def eventos_em_andamento(self):
+        return self.eventos
+
+    def registrar_presenca(self, id_cadastro, id_evento):
+        from agente_facial.api_cliente import ErroApi
+        if self._falhas > 0:
+            self._falhas -= 1
+            raise ErroApi(503, "indisponivel")
+        self.registros.append((id_cadastro, id_evento))
+        return {"status": "Presente por reconhecimento facial"}
+
+
+def _cfg_loop(**extra):
+    from agente_facial.config import Config
+    base = dict(slug="x", api_url="http://a", chave="fm_x.y", rtsp_url="rtsp://falso",
+                intervalo_amostragem_s=0.0, cooldown_min=10)
+    base.update(extra)
+    return Config(**base)
+
+
+@pytest.fixture
+def loop(tmp_path, monkeypatch):
+    import agente_facial.executar as ex
+    monkeypatch.setattr(ex, "extrair_vetores", lambda frame: [[1.0, 0.0]])
+    banco = BancoVetores(str(tmp_path / "v.db"))
+    banco.salvar(5, [1.0, 0.0])
+    return ex, banco
+
+
+def test_loop_registra_presenca_uma_vez_por_cooldown(loop):
+    ex, banco = loop
+    api = _ApiLoop([{"id_evento": 9, "hora_inicio": "19:00"}])
+    ex.executar(_cfg_loop(), banco, api, camera=lambda url: _CameraFalsa(10), max_leituras=10)
+    assert api.registros == [(5, 9)]
+
+
+def test_loop_tenta_de_novo_se_a_api_falhar(loop):
+    ex, banco = loop
+    api = _ApiLoop([{"id_evento": 9, "hora_inicio": "19:00"}], falhar_registro=2)
+    ex.executar(_cfg_loop(), banco, api, camera=lambda url: _CameraFalsa(10), max_leituras=10)
+    assert api.registros == [(5, 9)]
+
+
+def test_loop_sem_evento_aberto_nao_registra(loop):
+    ex, banco = loop
+    api = _ApiLoop([])
+    ex.executar(_cfg_loop(), banco, api, camera=lambda url: _CameraFalsa(10), max_leituras=10)
+    assert api.registros == []
+
+
+def test_loop_respeita_evento_fixo_da_configuracao(loop):
+    ex, banco = loop
+    api = _ApiLoop([{"id_evento": 9, "hora_inicio": "19:00"}, {"id_evento": 4, "hora_inicio": "08:00"}])
+    ex.executar(_cfg_loop(id_evento=4), banco, api, camera=lambda url: _CameraFalsa(10), max_leituras=10)
+    assert api.registros == [(5, 4)]
+
+
+def test_loop_rosto_desconhecido_nao_registra(loop, monkeypatch):
+    ex, banco = loop
+    monkeypatch.setattr(ex, "extrair_vetores", lambda frame: [[0.0, 1.0]])
+    api = _ApiLoop([{"id_evento": 9, "hora_inicio": "19:00"}])
+    ex.executar(_cfg_loop(), banco, api, camera=lambda url: _CameraFalsa(10), max_leituras=10)
+    assert api.registros == []
