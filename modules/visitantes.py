@@ -172,7 +172,7 @@ def _render_formulario(slug):
     data = c2.date_input("Data", value=_hoje(), key=f"visitante_data_{nonce}", format="DD/MM/YYYY")
 
     departamento_opcao = st.selectbox(
-        "Departamento na direcao do culto",
+        "Departamento na direção do culto",
         DEPARTAMENTOS_CULTO,
         index=0,
         key=f"visitante_departamento_{nonce}",
@@ -181,7 +181,7 @@ def _render_formulario(slug):
     if departamento_opcao == "Outros":
         departamento = st.text_input(
             "Informe o departamento",
-            placeholder="Ex.: Ministerio de louvor, familia, adolescentes...",
+            placeholder="Ex.: Ministério de louvor, família, adolescentes...",
             key=f"visitante_departamento_outros_{nonce}",
         )
 
@@ -246,22 +246,22 @@ def _render_formulario(slug):
         ):
             opcoes_congregacao = ["Selecione"] + CONGREGACOES_VISITANTES
             congregacao_opcao = st.selectbox(
-                "Congregacao",
+                "Congregação",
                 opcoes_congregacao,
                 key=f"visitante_congregacao_select_{nonce}",
             )
             if congregacao_opcao == "Outros":
                 congregacao = st.text_input(
-                    "Informe a congregacao",
-                    placeholder="Digite o nome da congregacao",
+                    "Informe a congregação",
+                    placeholder="Digite o nome da congregação",
                     key=f"visitante_congregacao_outros_{nonce}",
                 )
             elif congregacao_opcao != "Selecione":
                 congregacao = congregacao_opcao
     else:
         denominacao = st.text_input(
-            "Pertence a qual denominacao?",
-            placeholder="Ex.: Catolica, Assembleia de Deus, sem denominacao...",
+            "Pertence a qual denominação?",
+            placeholder="Ex.: Católica, Assembleia de Deus, sem denominação...",
             key=f"visitante_denominacao_{nonce}",
         )
 
@@ -271,7 +271,7 @@ def _render_formulario(slug):
         key=f"visitante_apresentar_{nonce}",
     )
     deseja_oracao_final = c7.checkbox(
-        "Deseja receber oracao ao final do culto?",
+        "Deseja receber oração ao final do culto?",
         key=f"visitante_oracao_{nonce}",
     )
     observacoes = st.text_area(

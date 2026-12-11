@@ -137,7 +137,7 @@ ICONES_MENU = {
 GRUPOS_MENU_IGREJA = [
     ("Financeiro", "#10B981", ["lancamentos", "contribuicoes", "dashboard", "relatorios", "tesoureiros"]),
     ("Cadastros", "#3B82F6", ["cadastros", "documentos", "visitantes", "aniversariantes"]),
-    ("Ministerio", "#8B5CF6", ["ebd", "gfc", "orhafe", "obreiros", "pedidos_oracao"]),
+    ("Ministério", "#8B5CF6", ["ebd", "gfc", "orhafe", "obreiros", "pedidos_oracao"]),
     ("Eventos", "#F59E0B", ["eventos", "geo_frequencia"]),
     ("Ministério", "#0EA5E9", ["ministerio"]),
     ("Sistema", "#6B7280", ["backup", "minha_conta"]),
@@ -220,8 +220,8 @@ def _validar_contrato_auth(auth):
         ", ".join(ausentes),
     )
     st.error(
-        "A atualizacao do sistema esta incompleta. "
-        "Publique tambem o arquivo modules/auth.py atualizado."
+        "A atualização do sistema está incompleta. "
+        "Publique também o arquivo modules/auth.py atualizado."
     )
     st.stop()
 
@@ -268,14 +268,14 @@ def _bloquear_acesso_fora_do_dominio_oficial():
         f"""
         <div class="fm-restrito">
             <h2>Acesso restrito</h2>
-            <p>O FielMordomo deve ser acessado somente pelo dominio oficial.</p>
+            <p>O FielMordomo deve ser acessado somente pelo domínio oficial.</p>
             <p class="fm-acao">
                 <a href="{DOMINIO_OFICIAL}" target="_self" class="fm-btn fm-btn-navy fm-btn-grande">
                     Abrir FielMordomo
                 </a>
             </p>
             <p class="fm-nota">
-                Dominio detectado: {host_html}
+                Domínio detectado: {host_html}
             </p>
         </div>
         """,
@@ -399,7 +399,7 @@ def _renderizar_auto_checkin():
     except Exception as ex:
         LOGGER.exception("Falha ao renderizar auto-checkin.")
         st.error(
-            "Nao foi possivel processar o link de check-in. "
+            "Não foi possível processar o link de check-in. "
             f"(Erro: {type(ex).__name__})"
         )
         st.markdown(
@@ -460,7 +460,7 @@ def _icone_menu(chave):
 
 def _botao_inicio_sidebar(key, pagina_destino):
     if st.button(
-        "Inicio",
+        "Início",
         key=key,
         icon=_icone_menu(pagina_destino),
         use_container_width=True,
@@ -718,7 +718,7 @@ def _sidebar_admin():
             unsafe_allow_html=True,
         )
         st.button(
-            "Inicio", key="sb_inicio_admin", icon=":material/home:",
+            "Início", key="sb_inicio_admin", icon=":material/home:",
             use_container_width=True, type="primary",
         )
         st.divider()

@@ -1414,7 +1414,7 @@ def _painel_decisao(saude_info, meta_reserva, ent_ytd, ent_ytd_ant, sai_ytd, sal
               cor="#B45309" if churn_info.get("quantidade") else None)
 
     if not acoes:
-        st.markdown('<div class="decisao-vazio">Nenhuma acao urgente identificada neste periodo.</div>',
+        st.markdown('<div class="decisao-vazio">Nenhuma ação urgente identificada neste periodo.</div>',
                     unsafe_allow_html=True)
         return
     itens = "".join(
@@ -1509,7 +1509,7 @@ def _render_ticket_medio_gap(ticket_info):
     with t3:
         cor_gap = "#EF4444" if ticket_info["gap"] > ticket_info["total_dizimo"] else "#F59E0B"
         st.markdown(
-            f'<div class="dash-card"><div class="dash-label">Gap de arrecadacao</div>'
+            f'<div class="dash-card"><div class="dash-label">Gap de arrecadação</div>'
             f'<div class="dash-value" style="color:{cor_gap}">{_escape(formatar_moeda(ticket_info["gap"]))}</div>'
             f'<div class="dash-note">{ticket_info["percentual_arrecadado"]:.1f}% do potencial alcancado</div></div>',
             unsafe_allow_html=True,
@@ -1533,7 +1533,7 @@ def _render_score_saude(score):
     st.markdown(
         f'<div class="score-card {classe}">'
         f'<div class="valor">{score["emoji"]} {score["score_total"]:.0f}<span class="dash-escala">/100</span></div>'
-        f'<div class="barra">Score de saude financeira</div>'
+        f'<div class="barra">Score de saúde financeira</div>'
         f'<div class="classificacao">{_escape(score["classificacao"])}</div>'
         f'<div class="score-componentes">{componentes_html}</div>'
         f'</div>',
@@ -1555,7 +1555,7 @@ def _render_churn_alerta(churn_info, slug, igreja, mes_ref):
         f'<div class="icone">⚠️</div>'
         f'<div class="conteudo">'
         f'<strong>{churn_info["quantidade"]} dizimista(s) regular(es) pararam de contribuir</strong>'
-        f'<span>Impacto estimado: {formatar_moeda(churn_info["impacto_estimado"])} por mes '
+        f'<span>Impacto estimado: {formatar_moeda(churn_info["impacto_estimado"])} por mês '
         f'(analise dos últimos {churn_info["dias_referencia"]} dias)</span>'
         f'</div></div>',
         unsafe_allow_html=True,
@@ -1595,7 +1595,7 @@ def _render_curva_abc(abc_info):
     st.markdown(
         f'<div class="abc-insight">'
         f'💡 <strong>{abc_info["pct_dizimistas_top_a"]:.1f}% dos dizimistas '
-        f'(Classe A) respondem por {abc_info["pct_valor_top_a"]:.1f}% da arrecadacao.</strong> '
+        f'(Classe A) respondem por {abc_info["pct_valor_top_a"]:.1f}% da arrecadação.</strong> '
         f'Uma queda concentrada neste grupo teria impacto financeiro proporcional.'
         f'</div>',
         unsafe_allow_html=True,
@@ -1645,8 +1645,8 @@ def _render_metas_arrecadacao(slug, ent_atual, dizimo_atual):
 
     if meta_arrecadacao <= 0 and meta_dizimo <= 0:
         st.info(
-            "Configure metas mensais em **Minha conta > Configuracoes** para "
-            "acompanhar o progresso da arrecadacao. Campos: `meta_arrecadacao_mensal` e `meta_dizimo_mensal`."
+            "Configure metas mensais em **Minha conta > Configurações** para "
+            "acompanhar o progresso da arrecadação. Campos: `meta_arrecadacao_mensal` e `meta_dizimo_mensal`."
         )
         return
 
@@ -1657,7 +1657,7 @@ def _render_metas_arrecadacao(slug, ent_atual, dizimo_atual):
         st.markdown(
             f'<div class="meta-card">'
             f'<div class="cabecalho">'
-            f'<span>Meta de arrecadacao total</span>'
+            f'<span>Meta de arrecadação total</span>'
             f'<strong>{formatar_moeda(ent_atual)} / {formatar_moeda(meta_arrecadacao)}</strong>'
             f'</div>'
             f'<div class="meta-progresso"><div class="meta-progresso-barra {classe}" '
@@ -1674,7 +1674,7 @@ def _render_metas_arrecadacao(slug, ent_atual, dizimo_atual):
         st.markdown(
             f'<div class="meta-card">'
             f'<div class="cabecalho">'
-            f'<span>Meta de dizimo</span>'
+            f'<span>Meta de dízimo</span>'
             f'<strong>{formatar_moeda(dizimo_atual)} / {formatar_moeda(meta_dizimo)}</strong>'
             f'</div>'
             f'<div class="meta-progresso"><div class="meta-progresso-barra {classe}" '
@@ -1689,12 +1689,12 @@ def _render_heatmap_sazonalidade(df):
     """Renderiza o heatmap de sazonalidade mensal (jan-dez)."""
     sazonalidade = _sazonalidade_mensal(df)
     if sazonalidade.empty or sazonalidade["anos_com_dados"].sum() == 0:
-        st.info("Sem dados historicos suficientes para analise sazonal.")
+        st.info("Sem dados históricos suficientes para analise sazonal.")
         return
 
     max_ent = sazonalidade["entradas_media"].max()
     if max_ent <= 0:
-        st.info("Sem entradas historicas para analise sazonal.")
+        st.info("Sem entradas históricas para analise sazonal.")
         return
 
     grid = '<div class="heatmap-grid">'
@@ -1720,8 +1720,8 @@ def _render_heatmap_sazonalidade(df):
         if media_geral > 0:
             variacao = (top["entradas_media"] - media_geral) / media_geral * 100
             st.caption(
-                f"💡 O mes historicamente mais forte e **{top['mes_nome']}** "
-                f"({formatar_moeda(top['entradas_media'])}), {variacao:+.1f}% em relacao "
+                f"💡 O mês historicamente mais forte e **{top['mes_nome']}** "
+                f"({formatar_moeda(top['entradas_media'])}), {variacao:+.1f}% em relação "
                 f"a media anual."
             )
 
@@ -1732,7 +1732,7 @@ def _render_previsao(df, mes_ref):
     if previsao is None:
         st.info(
             "São necessários pelo menos 3 meses de dados para gerar previsão. "
-            "A previsão usa regressao linear simples sobre os últimos 12 meses."
+            "A previsão usa regressão linear simples sobre os últimos 12 meses."
         )
         return
 
@@ -1757,9 +1757,9 @@ def _render_previsao(df, mes_ref):
     st.markdown(linhas_html, unsafe_allow_html=True)
 
     st.caption(
-        "⚠️ Previsão baseada em regressao linear dos últimos 12 meses. "
+        "⚠️ Previsão baseada em regressão linear dos últimos 12 meses. "
         "Não considera eventos excepcionais (campanhas, feriados, sazonalidade). "
-        "Use como orientacao complementar, não como fato consumado."
+        "Use como orientação complementar, não como fato consumado."
     )
 
 
@@ -1833,7 +1833,7 @@ def _render_lista_whatsapp_classe(classe_df, membros, igreja, mes_ref, rotulo_cl
     if not without_tel.empty:
         st.caption(
             f"⚠️ {len(without_tel)} dizimista(s) Classe {rotulo_classe} sem telefone cadastrado. "
-            "Atualize os cadastros para enviar mensagens automaticas."
+            "Atualize os cadastros para enviar mensagens automáticas."
         )
 
 
@@ -1844,7 +1844,7 @@ def _render_botoes_acao_rapida(abc_info, membros, igreja, mes_ref, slug):
 
     st.markdown(
         '<div class="acao-rapida-info">'
-        '<strong>💬 Acao rapida:</strong> Envie mensagens de agradecimento aos '
+        '<strong>💬 Ação rapida:</strong> Envie mensagens de agradecimento aos '
         'dizimistas por classe ABC (Classe A = principais contribuintes, '
         'B e C = demais contribuintes do periodo).'
         '</div>',
@@ -1983,7 +1983,7 @@ td {{ padding:6px 8px;border-bottom:1px solid #F1F5F9;color:#334155; }}
 def render():
     _injetar_css()
     cabecalho_modulo("Dashboard Financeiro")
-    st.caption("Visao executiva para decisao, conferência e acompanhamento de tendencias.")
+    st.caption("Visão executiva para decisão, conferência e acompanhamento de tendências.")
     slug = slug_da_sessao()
     df_lanc, df_cad = carregar_lancamentos(slug), carregar_cadastros(slug)
     if df_lanc.empty:
@@ -1992,7 +1992,7 @@ def render():
 
     df, cad, faltantes, qualidade = _normalizar_dados(df_lanc, df_cad)
     if faltantes:
-        st.error("Dashboard indisponivel. Colunas ausentes: " + ", ".join(faltantes))
+        st.error("Dashboard indisponível. Colunas ausentes: " + ", ".join(faltantes))
         return
     if df.empty:
         st.error("Não existem lançamentos válidos para calcular o dashboard.")
@@ -2082,8 +2082,8 @@ def render():
     dashboard_restrito = st.session_state.get("modo") == "pastor_auxiliar"
     if dashboard_restrito:
         st.info(
-            "Acesso de Pastor Auxiliar: as areas Saude Financeira, Qualidade "
-            "e Acompanhamento Pastoral nao estao disponiveis neste perfil."
+            "Acesso de Pastor Auxiliar: as áreas Saúde Financeira, Qualidade "
+            "e Acompanhamento Pastoral não estão disponíveis neste perfil."
         )
 
     _legenda_cores()
@@ -2111,7 +2111,7 @@ def render():
               icone="volunteer_activism", cor="#534AB7")
 
     tab_visao, tab_despesas, tab_receitas, tab_pastoral = st.tabs([
-        "Visao Executiva", "Despesas", "Receitas",
+        "Visão Executiva", "Despesas", "Receitas",
         "Acompanhamento Pastoral",
     ])
 
@@ -2175,7 +2175,7 @@ def render():
         st.markdown(
             '<div class="dash-legenda">'
             f'<span><i style="background:{CORES["entrada"]}"></i>Verde: Receita</span>'
-            f'<span><i style="background:{CORES["saida"]}"></i>Laranja: Saidas</span>'
+            f'<span><i style="background:{CORES["saida"]}"></i>Laranja: Saídas</span>'
             f'<span><i style="background:{CORES["saldo"]}"></i>Azul: Saldo (texto verde = positivo, vermelho = negativo)</span>'
             '</div>',
             unsafe_allow_html=True,
@@ -2304,11 +2304,11 @@ def render():
 
     with tab_pastoral:
         if dashboard_restrito:
-            st.warning("Area não disponível para o perfil Pastor Auxiliar.")
+            st.warning("Área não disponível para o perfil Pastor Auxiliar.")
             return
         st.warning(
-            "Area restrita. Exibe dados individuais de contribuição. "
-            "Acesse somente quando necessario e não compartilhe exportacoes sem autorizacao."
+            "Área restrita. Exibe dados individuais de contribuição. "
+            "Acesse somente quando necessário e não compartilhe exportações sem autorização."
         )
 
         if _autorizacao_pastoral(slug):
@@ -2381,8 +2381,8 @@ def render():
             if dias_periodo_metas < 25 or dias_periodo_metas > 35:
                 st.caption(
                     f"⚠️ O período selecionado tem {dias_periodo_metas} dia(s). "
-                    "As metas cadastradas sao mensais; para comparacao mais precisa, "
-                    "selecione um periodo de aproximadamente um mes."
+                    "As metas cadastradas são mensais; para comparação mais precisa, "
+                    "selecione um periodo de aproximadamente um mês."
                 )
             _render_metas_arrecadacao(slug, ent, dizimo_mes)
 
@@ -2422,9 +2422,9 @@ def render():
                 "Pendencias que precisam ser corrigidas para manter os indicadores confiaveis.",
             )
             q1, q2, q3, q4 = st.columns(4)
-            q1.metric("Datas invalidas", qualidade["datas_invalidas"])
+            q1.metric("Datas inválidas", qualidade["datas_invalidas"])
             q2.metric("Valores invalidos", qualidade["valores_invalidos"])
-            q3.metric("Sem vinculo", qualidade["sem_vinculo"])
+            q3.metric("Sem vínculo", qualidade["sem_vinculo"])
             q4.metric("Despesas sem subcategoria", qualidade["despesas_sem_subcategoria"])
             pendencias = pd.DataFrame({
                 "Pendencia": [
@@ -2471,8 +2471,8 @@ def render():
                 ))
                 st.plotly_chart(fig_qualidade, use_container_width=True, config=CONFIG_PLOTLY)
             else:
-                st.success("Nenhuma pendencia identificada nos dados.")
-            st.caption("Registros invalidos são excluidos dos KPIs até serem corrigidos.")
+                st.success("Nenhuma pendência identificada nos dados.")
+            st.caption("Registros invalidos são excluídos dos KPIs até serem corrigidos.")
 
             _secao_dashboard(
                 "Evolucao dos dizimos",
@@ -2488,7 +2488,7 @@ def render():
             )
             valores_dizimos = serie_dizimos["entradas"].tolist()
             if not any(valor > 0 for valor in valores_dizimos):
-                st.info("Ainda não há dízimos registrados para exibir a evolucao mensal.")
+                st.info("Ainda não há dízimos registrados para exibir a evolução mensal.")
             else:
                 fig_dizimos = go.Figure(go.Bar(
                     name="Dizimos",
@@ -2642,7 +2642,7 @@ def render():
 
             faixas = _faixas_acompanhamento(membros, dizimos, datetime.date.today(), dias_ativo)
             st.caption(
-                "Os cartoes são cumulativos. As listas abaixo são exclusivas para evitar "
+                "Os cartões são cumulativos. As listas abaixo são exclusivas para evitar "
                 "duplicidade. A interpretação e a eventual abordagem dependem de avaliação humana."
             )
             for titulo, registros in faixas.items():
@@ -2694,7 +2694,7 @@ def render():
                 p1, p2, p3 = st.columns(3)
                 p1.metric("Membros ativos", total_membros)
                 p2.metric("Dizimistas no periodo", qtd_periodo)
-                p3.metric("Sem contribuicao no periodo", nao_dizimistas)
+                p3.metric("Sem contribuição no periodo", nao_dizimistas)
             else:
                 st.info("Não há membros ativos cadastrados.")
 
@@ -2726,9 +2726,9 @@ def render():
                         if meses_individual else 0.0
                     )
                     i1, i2, i3, i4 = st.columns(4)
-                    i1.metric("Contribuicoes registradas", len(dados))
+                    i1.metric("Contribuições registradas", len(dados))
                     i2.metric("Valor total registrado", formatar_moeda(dados["valor"].sum()))
-                    i3.metric("Ultima contribuicao", ultima_data)
+                    i3.metric("Última contribuição", ultima_data)
                     i4.metric("Fidelidade mensal", f"{fidelidade:.1f}%")
                     if dados.empty:
                         st.info("Não há contribuições registradas no período analisado.")

@@ -306,7 +306,7 @@ def _render_atualizar_cadastro_publico():
     with st.form("form_localizar_cadastro_publico"):
         c1, c2 = st.columns(2)
         slug = c1.text_input("Identificador da igreja", placeholder="ex: ad-serrinha")
-        codigo = c2.text_input("Codigo de atualizacao cadastral", type="password")
+        codigo = c2.text_input("Código de atualização cadastral", type="password")
         c3, c4 = st.columns(2)
         cpf = c3.text_input("CPF")
         data_nascimento_txt = c4.text_input(
@@ -322,7 +322,7 @@ def _render_atualizar_cadastro_publico():
             else:
                 slug_limpo = slug.strip().lower()
                 if not validar_codigo_atualizacao_cadastral(slug_limpo, codigo):
-                    st.error("Código de atualização cadastral invalido.")
+                    st.error("Código de atualização cadastral inválido.")
                     return
                 try:
                     cadastro = localizar_cadastro_publico(
@@ -336,7 +336,7 @@ def _render_atualizar_cadastro_publico():
                 if not cadastro:
                     st.warning(
                         "Cadastro não localizado. Você pode conferir os dados ou "
-                        "enviar um pre-cadastro para analise da secretaria."
+                        "enviar um pré-cadastro para analise da secretaria."
                     )
                     st.session_state["cadastro_publico_slug"] = slug_limpo
                     st.session_state["cadastro_publico_cpf"] = "".join(
@@ -367,10 +367,10 @@ def _render_atualizar_cadastro_publico():
     if not cadastro and st.session_state.get("mostrar_pre_cadastro_publico"):
         info_col1, info_col2 = st.columns(2)
         with info_col1:
-            st.markdown("### Enviar pre-cadastro")
+            st.markdown("### Enviar pré-cadastro")
         with info_col2:
             st.caption(
-                "Seu pre-cadastro será enviado para analise. A secretaria da igreja "
+                "Seu pré-cadastro será enviado para analise. A secretaria da igreja "
                 "precisara aprovar antes de virar cadastro oficial."
             )
             st.info(f"Data de nascimento informada: {data_salva_br}")
@@ -380,28 +380,28 @@ def _render_atualizar_cadastro_publico():
             sexo = c1.selectbox("Sexo", ["", "Masculino", "Feminino"])
             estado_civil = c2.selectbox("Estado civil", estado_civil_opcoes)
             tipo_membro = c3.selectbox("Tipo", tipo_membro_opcoes)
-            funcao = st.selectbox("Funcao ministerial", funcao_opcoes)
+            funcao = st.selectbox("Função ministerial", funcao_opcoes)
             b1, b2, b3 = st.columns(3)
-            batismo_aguas_txt = b1.text_input("Data de batismo nas aguas", placeholder="Ex.: 26/06/1979 ou 26061979")
-            batismo_espirito_txt = b2.text_input("Data de batismo no Espirito Santo", placeholder="Ex.: 26/06/1979 ou 26061979")
+            batismo_aguas_txt = b1.text_input("Data de batismo nas águas", placeholder="Ex.: 26/06/1979 ou 26061979")
+            batismo_espirito_txt = b2.text_input("Data de batismo no Espírito Santo", placeholder="Ex.: 26/06/1979 ou 26061979")
             telefone = b3.text_input("Telefone / WhatsApp")
             st.markdown("**Endereço**")
             c3, c4 = st.columns([3, 1])
             logradouro = c3.text_input("Logradouro")
-            numero = c4.text_input("Numero")
+            numero = c4.text_input("Número")
             c5, c6, c7 = st.columns(3)
             bairro = c5.text_input("Bairro")
             cidade = c6.text_input("Cidade")
             cep = c7.text_input("CEP")
             observacoes = st.text_area("Observações")
-            if st.form_submit_button("Enviar pre-cadastro", type="primary"):
+            if st.form_submit_button("Enviar pré-cadastro", type="primary"):
                 batismo_aguas = _parse_data_opcional(batismo_aguas_txt)
                 batismo_espirito = _parse_data_opcional(batismo_espirito_txt)
                 if batismo_aguas_txt.strip() and not batismo_aguas:
-                    st.error("Data de batismo nas aguas invalida. Use DD/MM/AAAA.")
+                    st.error("Data de batismo nas águas inválida. Use DD/MM/AAAA.")
                     return
                 if batismo_espirito_txt.strip() and not batismo_espirito:
-                    st.error("Data de batismo no Espirito Santo invalida. Use DD/MM/AAAA.")
+                    st.error("Data de batismo no Espírito Santo inválida. Use DD/MM/AAAA.")
                     return
                 try:
                     criar_pre_cadastro_publico(
@@ -429,7 +429,7 @@ def _render_atualizar_cadastro_publico():
                     logging.exception("institucional._render_atualizar_cadastro_publico: erro tratado")
                     st.error(str(exc))
                 else:
-                    st.success("Pre-cadastro enviado para analise da secretaria.")
+                    st.success("Pré-cadastro enviado para analise da secretaria.")
                     st.session_state["mostrar_pre_cadastro_publico"] = False
         return
 
@@ -467,18 +467,18 @@ def _render_atualizar_cadastro_publico():
         )
         funcao_atual = cadastro.get("funcao", "")
         funcao = c_funcao.selectbox(
-            "Funcao ministerial",
+            "Função ministerial",
             funcao_opcoes,
             index=funcao_opcoes.index(funcao_atual) if funcao_atual in funcao_opcoes else 0,
         )
         b1, b2, b3 = st.columns(3)
         batismo_aguas_txt = b1.text_input(
-            "Data de batismo nas aguas",
+            "Data de batismo nas águas",
             value=_formatar_data_br(cadastro.get("data_batismo_aguas", "")),
             placeholder="Ex.: 26/06/1979 ou 26061979",
         )
         batismo_espirito_txt = b2.text_input(
-            "Data de batismo no Espirito Santo",
+            "Data de batismo no Espírito Santo",
             value=_formatar_data_br(cadastro.get("data_batismo_espirito_santo", "")),
             placeholder="Ex.: 26/06/1979 ou 26061979",
         )
@@ -486,21 +486,21 @@ def _render_atualizar_cadastro_publico():
         st.markdown("**Endereço**")
         c3, c4 = st.columns([3, 1])
         logradouro = c3.text_input("Logradouro", value=cadastro.get("logradouro", ""))
-        numero = c4.text_input("Numero", value=cadastro.get("numero", ""))
+        numero = c4.text_input("Número", value=cadastro.get("numero", ""))
         c5, c6, c7 = st.columns(3)
         bairro = c5.text_input("Bairro", value=cadastro.get("bairro", ""))
         cidade = c6.text_input("Cidade", value=cadastro.get("cidade", ""))
         cep = c7.text_input("CEP", value=cadastro.get("cep", ""))
 
-        st.caption("CPF e data de nascimento não são alterados por este formulario.")
+        st.caption("CPF e data de nascimento não são alterados por este formulário.")
         if st.form_submit_button("Salvar atualização", type="primary"):
             batismo_aguas = _parse_data_opcional(batismo_aguas_txt)
             batismo_espirito = _parse_data_opcional(batismo_espirito_txt)
             if batismo_aguas_txt.strip() and not batismo_aguas:
-                st.error("Data de batismo nas aguas invalida. Use DD/MM/AAAA.")
+                st.error("Data de batismo nas águas inválida. Use DD/MM/AAAA.")
                 return
             if batismo_espirito_txt.strip() and not batismo_espirito:
-                st.error("Data de batismo no Espirito Santo invalida. Use DD/MM/AAAA.")
+                st.error("Data de batismo no Espírito Santo inválida. Use DD/MM/AAAA.")
                 return
             try:
                 atualizar_cadastro_publico(

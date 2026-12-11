@@ -179,10 +179,10 @@ def _tab_visao(dados):
             config=CONFIG_PLOTLY,
         )
 
-    st.markdown("#### Resultado por congregacao")
+    st.markdown("#### Resultado por congregação")
     congregacoes = dados["por_igreja"]
     if congregacoes.empty:
-        st.info("Nenhuma congregacao vinculada ao ministerio.")
+        st.info("Nenhuma congregação vinculada ao ministério.")
         return
     congregacoes = congregacoes.sort_values("resultado", ascending=False)
     st.dataframe(
@@ -206,7 +206,7 @@ def _tab_visao(dados):
 def _tab_congregacoes(dados):
     por_igreja = dados["por_igreja"].copy()
     if por_igreja.empty:
-        st.info("Nenhuma congregacao vinculada ao ministerio.")
+        st.info("Nenhuma congregação vinculada ao ministério.")
         return
     por_igreja["participacao_entradas_pct"] = (
         por_igreja["entradas"] / max(float(por_igreja["entradas"].sum()), 1.0) * 100
@@ -253,15 +253,15 @@ def _tab_movimentos(dados, tipo):
 def _tab_qualidade(dados):
     qualidade = dados["qualidade"]
     if qualidade.empty:
-        st.info("Nenhuma congregacao vinculada ao ministerio.")
+        st.info("Nenhuma congregação vinculada ao ministério.")
         return
     pendencias = qualidade[qualidade["status"] != "ok"]
     if pendencias.empty:
-        st.success("Todas as congregacoes foram consolidadas sem pendencias.")
+        st.success("Todas as congregações foram consolidadas sem pendências.")
     else:
         st.warning(
-            f"{len(pendencias)} congregacao(oes) possui(em) pendencias. "
-            "Registros invalidos foram excluidos dos indicadores."
+            f"{len(pendencias)} congregação(ões) possui(em) pendências. "
+            "Registros invalidos foram excluídos dos indicadores."
         )
     st.dataframe(
         qualidade.rename(columns={
@@ -284,7 +284,7 @@ def _tab_auditoria(dados, ministerio_slug, inicio, fim):
         return
     detalhes["data"] = detalhes["data"].dt.strftime("%d/%m/%Y")
     st.caption(
-        "Exportacao consolidada para conferência. O arquivo preserva a congregacao "
+        "Exportação consolidada para conferência. O arquivo preserva a congregação "
         "de origem de cada lançamento."
     )
     st.download_button(
@@ -310,7 +310,7 @@ def render(ministerio_fixo=None):
             """
             <div class="min-hero">
               <h1>Dashboard Ministerial</h1>
-              <p>Visao financeira consolidada das congregacoes vinculadas ao ministerio.</p>
+              <p>Visão financeira consolidada das congregações vinculadas ao ministério.</p>
             </div>
             """,
             unsafe_allow_html=True,
@@ -324,16 +324,16 @@ def render(ministerio_fixo=None):
     else:
         ministerios = listar_ministerios()
         if ministerios.empty:
-            st.error("Nenhum ministerio ativo foi encontrado.")
+            st.error("Nenhum ministério ativo foi encontrado.")
             return
         opcoes = {
             f"{row['nome']} ({int(row['qtd_igrejas'])} congregacao(oes))": row
             for _, row in ministerios.iterrows()
         }
         with f1:
-            ministerio = opcoes[st.selectbox("Ministerio", list(opcoes), key="dashboard_ministerio")]
+            ministerio = opcoes[st.selectbox("Ministério", list(opcoes), key="dashboard_ministerio")]
     with f2:
-        inicio = st.date_input("Inicio", inicio_padrao, key="dashboard_ministerio_inicio")
+        inicio = st.date_input("Início", inicio_padrao, key="dashboard_ministerio_inicio")
     with f3:
         fim = st.date_input("Fim", hoje, key="dashboard_ministerio_fim")
     with f4:
@@ -366,13 +366,13 @@ def render(ministerio_fixo=None):
 
     if totais["igrejas_com_pendencias"]:
         st.warning(
-            f"{totais['igrejas_com_pendencias']} congregacao(oes) possui(em) "
-            "pendencias de qualidade. Consulte a aba Qualidade."
+            f"{totais['igrejas_com_pendencias']} congregação(ões) possui(em) "
+            "pendências de qualidade. Consulte a aba Qualidade."
         )
     st.caption(f"Atualizado em {dados['atualizado_em'].replace('T', ' ')}")
 
     tabs = st.tabs([
-        "Visao Executiva", "Congregacoes", "Receitas", "Despesas", "Qualidade", "Auditoria",
+        "Visão Executiva", "Congregações", "Receitas", "Despesas", "Qualidade", "Auditoria",
     ])
     with tabs[0]:
         _tab_visao(dados)

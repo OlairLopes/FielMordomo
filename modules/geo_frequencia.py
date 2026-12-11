@@ -113,7 +113,7 @@ def _garantir_colunas_horario(slug):
         st.session_state[cache_key] = True
     except sqlite3.Error as exc:
         logging.exception("geo_frequencia._garantir_colunas_horario: erro tratado")
-        st.warning(f"Aviso: nao consegui migrar tabela geo_eventos: {exc}")
+        st.warning(f"Aviso: não consegui migrar tabela geo_eventos: {exc}")
 
 
 def _ler_horarios_eventos(slug):
@@ -232,7 +232,7 @@ def _salvar_horario_evento(slug, hora_inicio, hora_fim, id_evento=None, nome=Non
             conn.commit()
     except sqlite3.Error as exc:
         logging.exception("geo_frequencia._salvar_horario_evento: erro tratado")
-        st.warning(f"Aviso: nao consegui salvar configuracoes temporais: {exc}")
+        st.warning(f"Aviso: não consegui salvar configurações temporais: {exc}")
 
 
 def _str_to_time(s):
@@ -477,7 +477,7 @@ def _garantir_tabela_tokens(slug):
         st.session_state[cache_key] = True
     except sqlite3.Error as exc:
         logging.exception("geo_frequencia._garantir_tabela_tokens: erro tratado")
-        st.warning(f"Aviso na migracao de tokens: {exc}")
+        st.warning(f"Aviso na migração de tokens: {exc}")
 
 
 def _gerar_tokens_checkin(slug, id_evento, ids_membros):
@@ -908,12 +908,12 @@ def _captura_unica_topo():
             if cap_ts:
                 ts_txt = f" (em {cap_ts.strftime('%H:%M:%S')})"
             st.success(
-                f"**Localizacao ativa:** `{cap_lat:.6f}, {cap_lon:.6f}`{ts_txt}\n\n"
-                "Use o botao **Aplicar** em qualquer aba para usar estas coordenadas."
+                f"**Localização ativa:** `{cap_lat:.6f}, {cap_lon:.6f}`{ts_txt}\n\n"
+                "Use o botão **Aplicar** em qualquer aba para usar estas coordenadas."
             )
         else:
             st.info(
-                "**Clique no icone GPS** ao lado para capturar sua localização. "
+                "**Clique no ícone GPS** ao lado para capturar sua localização. "
                 "Ela ficara disponível em todas as abas."
             )
 
@@ -1132,7 +1132,7 @@ def _render_eventos(slug):
     st.subheader("Evento e local de referência")
     st.caption(
         "Cadastre o culto/reuniao, defina o ponto central e habilite a captura "
-        "de localizacao quando for o momento."
+        "de localização quando for o momento."
     )
 
     # Garante que as colunas existem e carrega os horarios (para rotulos)
@@ -1159,7 +1159,7 @@ def _render_eventos(slug):
     ver = st.session_state["evt_ver"]
 
     # ─── Botao APLICAR localizacao capturada ────────────────────────
-    st.markdown("#### 📍 Localizacao do evento")
+    st.markdown("#### 📍 Localização do evento")
 
     coord_global = _ler_localizacao_capturada()
 
@@ -1168,7 +1168,7 @@ def _render_eventos(slug):
         col_apl1, col_apl2 = st.columns([3, 1])
         with col_apl1:
             st.info(
-                f"**Localizacao capturada:** `{cap_lat:.6f}, {cap_lon:.6f}`"
+                f"**Localização capturada:** `{cap_lat:.6f}, {cap_lon:.6f}`"
             )
         with col_apl2:
             if st.button(
@@ -1187,7 +1187,7 @@ def _render_eventos(slug):
                 st.rerun()
     else:
         st.caption(
-            "💡 **Dica:** capture sua localizacao no botao GPS no topo da pagina "
+            "💡 **Dica:** capture sua localização no botão GPS no topo da pagina "
             "para usar como ponto do evento."
         )
 
@@ -1307,10 +1307,10 @@ def _render_eventos(slug):
         with col_h1:
             hora_ini_default = _str_to_time(st.session_state.get("evt_hora_ini")) or datetime.time(19, 30)
             hora_inicio_form = st.time_input(
-                "🕐 Hora de inicio",
+                "🕐 Hora de início",
                 value=hora_ini_default,
                 step=datetime.timedelta(minutes=15),
-                help="Horario em que o evento comeca.",
+                help="Horário em que o evento comeca.",
             )
         with col_h2:
             hora_fim_default = _str_to_time(st.session_state.get("evt_hora_fim")) or datetime.time(21, 0)
@@ -1318,24 +1318,24 @@ def _render_eventos(slug):
                 "🕐 Hora de fim",
                 value=hora_fim_default,
                 step=datetime.timedelta(minutes=15),
-                help="Horario previsto de termino.",
+                help="Horário previsto de termino.",
             )
 
         # Configuracoes avancadas (tolerancia, janela, lembrete)
         st.markdown("##### ⏱️ Regras de tempo")
         st.caption(
-            "Estas regras controlam quando o check-in fica disponivel e quando "
+            "Estas regras controlam quando o check-in fica disponível e quando "
             "marcar membros como 'atrasados'."
         )
 
         col_t1, col_t2, col_t3 = st.columns(3)
         with col_t1:
             tolerancia_form = st.number_input(
-                "🟡 Tolerancia atraso (min)",
+                "🟡 Tolerância atraso (min)",
                 min_value=0, max_value=120,
                 value=int(st.session_state.get("evt_tolerancia", 15) or 15),
                 step=5,
-                help="Quem chegar depois disso sera marcado como 'atrasado'.",
+                help="Quem chegar depois disso será marcado como 'atrasado'.",
             )
         with col_t2:
             janela_antes_form = st.number_input(
@@ -1343,7 +1343,7 @@ def _render_eventos(slug):
                 min_value=0, max_value=240,
                 value=int(st.session_state.get("evt_janela_antes", 30) or 30),
                 step=5,
-                help="Quantos minutos ANTES da hora de inicio o check-in abre.",
+                help="Quantos minutos ANTES da hora de início o check-in abre.",
             )
         with col_t3:
             janela_depois_form = st.number_input(
@@ -1366,7 +1366,7 @@ def _render_eventos(slug):
             "📨 Mensagem de lembrete (WhatsApp)",
             value=msg_lembrete_default,
             height=80,
-            help="Variaveis disponiveis: {nome}, {evento}, {data}, {hora_ini}, {hora_fim}",
+            help="Variáveis disponíveis: {nome}, {evento}, {data}, {hora_ini}, {hora_fim}",
         )
 
         c3, c4, c5 = st.columns(3)
@@ -1404,13 +1404,13 @@ def _render_eventos(slug):
             )
 
         mensagem_p = st.text_area(
-            "Mensagem padrao para presentes",
+            "Mensagem padrão para presentes",
             value=str(evento_atual.get("mensagem_presentes", "") or ""),
             height=80,
             help="Use {nome}, {evento}, {data}.",
         )
         mensagem_a = st.text_area(
-            "Mensagem padrao para ausentes",
+            "Mensagem padrão para ausentes",
             value=str(evento_atual.get("mensagem_ausentes", "") or ""),
             height=80,
             help="Use {nome}, {evento}, {data}.",
@@ -1422,7 +1422,7 @@ def _render_eventos(slug):
         )
 
         if latitude == 0.0 and longitude == 0.0:
-            st.warning("Latitude/longitude em 0,0. Capture ou informe coordenadas validas.")
+            st.warning("Latitude/longitude em 0,0. Capture ou informe coordenadas válidas.")
 
         salvar = st.form_submit_button("💾 Salvar evento", type="primary")
 
@@ -1432,7 +1432,7 @@ def _render_eventos(slug):
         elif latitude == 0.0 and longitude == 0.0:
             st.error("Informe coordenadas válidas.")
         elif hora_inicio_form and hora_fim_form and hora_fim_form <= hora_inicio_form:
-            st.error("A hora de fim deve ser maior que a hora de inicio.")
+            st.error("A hora de fim deve ser maior que a hora de início.")
         else:
             try:
                 id_existente = evento_atual.get("id_evento")
@@ -1486,7 +1486,7 @@ def _render_eventos(slug):
     # ─── Acoes ──────────────────────────────────────────────────────
     if evento_atual.get("id_evento"):
         st.markdown("#### ⚙️ Cancelar ou excluir")
-        st.caption("**Cancelar:** mantem historico. **Excluir:** remove permanentemente.")
+        st.caption("**Cancelar:** mantém histórico. **Excluir:** remove permanentemente.")
 
         ac1, ac2 = st.columns(2)
         with ac1:
@@ -1655,7 +1655,7 @@ def _resultado_reconhecimento_facial(evento, config_temporal=None):
 def _render_checkin(slug):
     st.subheader("Check-in por localização")
     st.caption(
-        "📌 Capture sua localização no botao GPS no **topo da página**. "
+        "📌 Capture sua localização no botão GPS no **topo da página**. "
         "A captura fica compartilhada entre todas as abas."
     )
 
@@ -1684,14 +1684,14 @@ def _render_checkin(slug):
     elif status_temporal == "encerrado":
         st.warning(f"**Evento encerrado** ({descricao_temporal}).")
     else:
-        st.caption("ℹ️ Este evento não tem horario definido.")
+        st.caption("ℹ️ Este evento não tem horário definido.")
 
     # Status da janela de check-in
     if dentro_janela:
         if status_temporal != "sem_horario":
             st.success(f"**Check-in disponível.** {motivo_janela}")
     else:
-        st.error(f"**Check-in nao disponivel:** {motivo_janela}")
+        st.error(f"**Check-in não disponível:** {motivo_janela}")
 
     if not bool(int(evento.get("captura_habilitada", 0) or 0)):
         st.warning("A captura esta **desabilitada** para este evento.")
@@ -1734,7 +1734,7 @@ def _render_checkin(slug):
         if not coord_global:
             st.warning(
                 "**Nenhuma localização capturada ainda.** "
-                "Use o botao GPS no **topo da página** para capturar sua localização."
+                "Use o botão GPS no **topo da página** para capturar sua localização."
             )
         else:
             lat_c, lon_c = coord_global
@@ -1743,7 +1743,7 @@ def _render_checkin(slug):
             )
 
             c_dist, c_status = st.columns(2)
-            c_dist.metric("Distancia ate o evento", f"{dist:.0f} m")
+            c_dist.metric("Distância até o evento", f"{dist:.0f} m")
             if dentro:
                 c_status.success(f"✅ Dentro do raio ({int(evento.get('raio_metros', DEFAULT_RAIO_METROS))} m)")
             else:
@@ -1751,7 +1751,7 @@ def _render_checkin(slug):
 
             # Aviso de atraso
             if atrasado_calc and dentro and dentro_janela:
-                st.warning(f"⏰ **Atencao:** voce chegou apos a tolerancia de "
+                st.warning(f"⏰ **Atenção:** você chegou após a tolerância de "
                           f"{config_temporal.get('tolerancia_atraso_min', 15)} min. "
                           f"Será marcado como 'atrasado'.")
 
@@ -1804,8 +1804,8 @@ def _render_checkin(slug):
 
         with st.expander("🛠️ Registrar localização manualmente"):
             st.caption(
-                "Use somente se a captura automatica não funcionar. Como esta opção "
-                "ignora a verificacao por GPS, e necessario confirmar a senha da "
+                "Use somente se a captura automática não funcionar. Como esta opção "
+                "ignora a verificação por GPS, e necessário confirmar a senha da "
                 "igreja antes de registrar."
             )
 
@@ -1856,7 +1856,7 @@ def _render_checkin(slug):
         if not coord_global:
             st.warning(
                 "**Nenhuma localização capturada.** "
-                "Use o botao GPS no **topo da página**."
+                "Use o botão GPS no **topo da página**."
             )
             return
 
@@ -1868,20 +1868,20 @@ def _render_checkin(slug):
         col_d1, col_d2, col_d3 = st.columns(3)
         col_d1.metric("Latitude", f"{lat_massa:.6f}")
         col_d2.metric("Longitude", f"{lon_massa:.6f}")
-        col_d3.metric("Distancia", f"{dist_massa:.0f} m")
+        col_d3.metric("Distância", f"{dist_massa:.0f} m")
 
         if dentro_massa:
             st.success("Você esta dentro do raio do evento.")
         else:
             st.warning(
                 f"Você está fora do raio ({int(evento.get('raio_metros', DEFAULT_RAIO_METROS))} m). "
-                "Registros serao marcados como ausentes."
+                "Registros serão marcados como ausentes."
             )
 
         if atrasado_massa and dentro_massa and dentro_janela:
             st.warning(
-                f"⏰ Os membros serao marcados como 'chegaram atrasados' "
-                f"(tolerancia de {config_temporal.get('tolerancia_atraso_min', 15)} min)."
+                f"⏰ Os membros serão marcados como 'chegaram atrasados' "
+                f"(tolerância de {config_temporal.get('tolerancia_atraso_min', 15)} min)."
             )
 
         if not dentro_janela:
@@ -1994,7 +1994,7 @@ def _render_checkin(slug):
     st.caption(
         "Envie via WhatsApp um link personalizado para cada membro. "
         "Ao clicar, o membro autoriza o GPS e a presença e registrada automaticamente. "
-        "Cada link e unico e pode ser usado apenas uma vez."
+        "Cada link e único e pode ser usado apenas uma vez."
     )
 
     _garantir_tabela_tokens(slug)
@@ -2010,7 +2010,7 @@ def _render_checkin(slug):
             "🔗 Gerar links",
             use_container_width=True,
             key=f"btn_gerar_links_{id_evento_atual}",
-            help="Gera um link unico de check-in para cada membro ativo.",
+            help="Gera um link único de check-in para cada membro ativo.",
         )
 
     with col_g2:
@@ -2095,13 +2095,13 @@ def _render_checkin(slug):
         df_envio = pd.DataFrame(linhas_envio)
 
         if df_envio.empty:
-            st.warning("Nenhum destinatario com telefone valido.")
+            st.warning("Nenhum destinatário com telefone válido.")
         else:
             qtd_validos_link = int(df_envio["Telefone"].apply(_normalizar_tel_brasil).astype(bool).sum())
-            st.caption(f"📱 {qtd_validos_link} telefone(s) valido(s) de {len(df_envio)} destinatarios.")
+            st.caption(f"📱 {qtd_validos_link} telefone(s) válido(s) de {len(df_envio)} destinatários.")
 
             # Preview
-            with st.expander(f"👁️ Visualizar destinatarios ({len(df_envio)})"):
+            with st.expander(f"👁️ Visualizar destinatários ({len(df_envio)})"):
                 st.dataframe(
                     df_envio[["Nome", "Telefone", "Link check-in"]],
                     use_container_width=True,
@@ -2144,7 +2144,7 @@ def _render_checkin(slug):
                 df_res = pd.DataFrame(resultados)
                 enviados = int((df_res["Status"] == "Enviado").sum()) if not df_res.empty else 0
                 erros = int((df_res["Status"] == "Erro").sum()) if not df_res.empty else 0
-                st.success(f"Envio concluido. Enviados: {enviados}. Erros: {erros}.")
+                st.success(f"Envio concluído. Enviados: {enviados}. Erros: {erros}.")
                 st.dataframe(df_res, use_container_width=True, hide_index=True)
 
             # Links individuais
@@ -2181,7 +2181,7 @@ def _render_frequencia(slug):
     c1.metric("Membros ativos", qtd_total)
     c2.metric("Presentes", qtd_presentes)
     c3.metric("Ausentes", qtd_ausentes)
-    c4.metric("Presenca %", f"{pct:.1f}%")
+    c4.metric("Presença %", f"{pct:.1f}%")
 
     filtro = st.radio(
         "Filtro",
@@ -2280,7 +2280,7 @@ def _render_mensagens(slug):
     hora_ini_txt = config_temporal.get("hora_inicio") or ""
     hora_fim_txt = config_temporal.get("hora_fim") or ""
 
-    st.caption(f"📤 {len(destinatarios)} destinatario(s) selecionado(s).")
+    st.caption(f"📤 {len(destinatarios)} destinatário(s) selecionado(s).")
 
     linhas = []
     for _, row in destinatarios.iterrows():
@@ -2332,10 +2332,10 @@ def _render_mensagens(slug):
         if not df_msg.empty
         else 0
     )
-    st.caption(f"📱 {qtd_validos} telefone(s) valido(s).")
+    st.caption(f"📱 {qtd_validos} telefone(s) válido(s).")
 
     confirmar_envio = st.checkbox(
-        f"Confirmo envio para {qtd_validos} destinatario(s) do grupo {grupo}",
+        f"Confirmo envio para {qtd_validos} destinatário(s) do grupo {grupo}",
         key=f"conf_envio_{int(evento['id_evento'])}_{grupo}",
         disabled=not _whatsapp_api_configurada() or qtd_validos == 0,
     )
@@ -2364,18 +2364,18 @@ def _render_mensagens(slug):
         df_res = pd.DataFrame(resultados)
         enviados = int((df_res["Status"] == "Enviado").sum()) if not df_res.empty else 0
         erros = int((df_res["Status"] == "Erro").sum()) if not df_res.empty else 0
-        st.success(f"Concluido. Enviados: {enviados}. Erros: {erros}.")
+        st.success(f"Concluído. Enviados: {enviados}. Erros: {erros}.")
         st.dataframe(df_res, use_container_width=True, hide_index=True)
 
     st.markdown("#### 🔗 Links individuais")
     if df_msg.empty:
-        st.info("Nenhum destinatario.")
+        st.info("Nenhum destinatário.")
     else:
         for _, row in df_msg.iterrows():
             if row["Link WhatsApp"]:
                 st.markdown(f'- [{row["Nome"]} - enviar pelo WhatsApp]({row["Link WhatsApp"]})')
             else:
-                st.caption(f"- {row['Nome']} - sem telefone valido")
+                st.caption(f"- {row['Nome']} - sem telefone válido")
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -2393,8 +2393,8 @@ def _render_auto_checkin_via_link(slug, token):
         """
         <div style='text-align:center;padding:20px 0;background:linear-gradient(135deg,#061B44 0%,#0B3A66 100%);
                     border-radius:12px;color:white;margin-bottom:20px;'>
-            <h1 style='margin:0;font-size:26px;'>📍 Registro de Presenca</h1>
-            <p style='margin:6px 0 0;font-size:13px;opacity:0.9;'>Check-in automatico via GPS</p>
+            <h1 style='margin:0;font-size:26px;'>📍 Registro de Presença</h1>
+            <p style='margin:6px 0 0;font-size:13px;opacity:0.9;'>Check-in automático via GPS</p>
         </div>
         """,
         unsafe_allow_html=True,
@@ -2409,7 +2409,7 @@ def _render_auto_checkin_via_link(slug, token):
             slug, str(token)[:8],
         )
         st.error(
-            "**Link invalido ou expirado.**\n\n"
+            "**Link inválido ou expirado.**\n\n"
             "Verifique se o link recebido esta completo. "
             "Se o problema persistir, solicite um novo link."
         )
@@ -2418,8 +2418,8 @@ def _render_auto_checkin_via_link(slug, token):
     # Token ja usado?
     if dados_token["usado"]:
         st.warning(
-            f"ℹ️ **Este link ja foi utilizado.**\n\n"
-            f"Sua presenca ja foi registrada em: {dados_token['usado_em']}\n\n"
+            f"ℹ️ **Este link já foi utilizado.**\n\n"
+            f"Sua presença já foi registrada em: {dados_token['usado_em']}\n\n"
             f"Resultado: {dados_token.get('resultado', 'presenca registrada')}"
         )
         return
@@ -2440,7 +2440,7 @@ def _render_auto_checkin_via_link(slug, token):
         st.error(
             f"⏰ **Este link expirou.**\n\n"
             f"Links de check-in são válidos por até {TOKEN_CHECKIN_VALIDADE_HORAS} horas "
-            "após o envio. Solicite um novo link a lideranca."
+            "após o envio. Solicite um novo link a liderança."
         )
         return
 
@@ -2497,7 +2497,7 @@ def _render_auto_checkin_via_link(slug, token):
         f"""
         <div style='background:#F0FDF4;border:2px solid #10B981;border-radius:10px;
                     padding:16px;margin-bottom:20px;'>
-            <div style='font-size:14px;color:#059669;margin-bottom:6px;'>👋 Ola,</div>
+            <div style='font-size:14px;color:#059669;margin-bottom:6px;'>👋 Olá,</div>
             <div style='font-size:22px;font-weight:700;color:#064E3B;margin-bottom:12px;'>
                 {html.escape(nome_membro)}
             </div>
@@ -2524,19 +2524,19 @@ def _render_auto_checkin_via_link(slug, token):
     if not dentro_janela:
         st.error(
             f"**Check-in não disponível no momento.**\n\n{motivo_janela}\n\n"
-            "Volte no horario correto para registrar sua presença."
+            "Volte no horário correto para registrar sua presença."
         )
         return
 
     # Instrucao clara
-    st.markdown("### 📍 Autorize sua localizacao")
+    st.markdown("### 📍 Autorize sua localização")
     st.caption(
-        "Clique no icone abaixo e autorize seu navegador a acessar a localização. "
+        "Clique no ícone abaixo e autorize seu navegador a acessar a localização. "
         "Sua presença será registrada automaticamente."
     )
 
     if not GEO_LIB_OK:
-        st.error("Biblioteca de geolocalizacao não instalada.")
+        st.error("Biblioteca de geolocalização não instalada.")
         return
 
     # Captura GPS
@@ -2555,7 +2555,7 @@ def _render_auto_checkin_via_link(slug, token):
         lat = float(loc["latitude"])
         lon = float(loc["longitude"])
     except (TypeError, ValueError):
-        st.error("Coordenadas invalidas capturadas.")
+        st.error("Coordenadas inválidas capturadas.")
         return
 
     # Calcula presenca
@@ -2581,7 +2581,7 @@ def _render_auto_checkin_via_link(slug, token):
         _marcar_token_usado(slug, token, status)
     except Exception as exc:
         logging.exception("geo_frequencia._render_auto_checkin_via_link: erro tratado")
-        st.error(f"Erro ao registrar presenca: {exc}")
+        st.error(f"Erro ao registrar presença: {exc}")
         return
 
     # Mostra resultado
@@ -2591,23 +2591,23 @@ def _render_auto_checkin_via_link(slug, token):
             st.success(
                 f"**PRESENÇA REGISTRADA!**\n\n"
                 f"👤 {nome_membro}\n\n"
-                f"📍 Distancia: {dist:.0f} m\n\n"
-                f"⏰ Você chegou após a tolerancia (marcado como atrasado)."
+                f"📍 Distância: {dist:.0f} m\n\n"
+                f"⏰ Você chegou após a tolerância (marcado como atrasado)."
             )
         else:
             st.success(
                 f"**PRESENÇA REGISTRADA!**\n\n"
                 f"👤 {nome_membro}\n\n"
-                f"📍 Distancia: {dist:.0f} m\n\n"
+                f"📍 Distância: {dist:.0f} m\n\n"
                 f"🎉 Bem-vindo(a) ao evento!"
             )
     else:
         raio = int(evento.get("raio_metros", DEFAULT_RAIO_METROS))
         st.warning(
             f"**Você está fora do raio do evento.**\n\n"
-            f"📍 Distancia: {dist:.0f} m (raio permitido: {raio} m)\n\n"
+            f"📍 Distância: {dist:.0f} m (raio permitido: {raio} m)\n\n"
             f"Sua localização foi registrada como ausente. "
-            f"Aproxime-se do local e o secretariado podera te marcar presente manualmente."
+            f"Aproxime-se do local e o secretariado poderá te marcar presente manualmente."
         )
 
 
@@ -2639,22 +2639,22 @@ def render():
 
     if not GEO_LIB_OK:
         st.error(
-            "**Biblioteca streamlit-geolocation nao instalada!**\n\n"
+            "**Biblioteca streamlit-geolocation não instalada!**\n\n"
             "Adicione `streamlit-geolocation>=0.0.10` ao seu `requirements.txt` "
             "e faca o redeploy."
         )
         return
 
     st.info(
-        "**Importante:** a captura de localizacao depende da permissao do "
-        "navegador/celular. Use somente com ciencia e consentimento dos "
+        "**Importante:** a captura de localização depende da permissão do "
+        "navegador/celular. Use somente com ciência e consentimento dos "
         "participantes (LGPD)."
     )
 
     # ═══ CAPTURA UNICA NO TOPO ═══════════════════════════════════════
     # Esta e a UNICA chamada de streamlit_geolocation() em todo o modulo.
     # O resultado fica em st.session_state e e usado por todas as abas.
-    st.markdown("### 📍 Capturar localizacao")
+    st.markdown("### 📍 Capturar localização")
     _captura_unica_topo()
 
     st.divider()

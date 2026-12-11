@@ -100,7 +100,7 @@ def render():
         <div class="fm-home-hero">
             <img class="fm-home-logo" src="{img_src}" alt="Logo da igreja"/>
             <h2 class="fm-home-titulo">{nome_igreja}</h2>
-            <p class="fm-home-sub">Gestao financeira da igreja</p>
+            <p class="fm-home-sub">Gestão financeira da igreja</p>
         </div>
         """, unsafe_allow_html=True)
     else:
@@ -108,7 +108,7 @@ def render():
         <div class="fm-home-hero fm-home-hero-alto">
             <div class="fm-home-marca">FielMordomo</div>
             <h2 class="fm-home-titulo fm-home-titulo-menor">{nome_igreja}</h2>
-            <p class="fm-home-sub">Gestao financeira da igreja</p>
+            <p class="fm-home-sub">Gestão financeira da igreja</p>
         </div>
         """, unsafe_allow_html=True)
 
@@ -148,7 +148,7 @@ def render():
         n_lanc_mes = 0
         qtd_datas_invalidas = qtd_valores_invalidos = 0
         if not df_lanc.empty:
-            st.warning("Nao foi possivel calcular os indicadores: existem colunas financeiras ausentes.")
+            st.warning("Não foi possível calcular os indicadores: existem colunas financeiras ausentes.")
 
     if not df_cad.empty and "tipo_cadastro" in df_cad.columns:
         tipos_cadastro = df_cad["tipo_cadastro"].fillna("").astype(str).str.strip().str.upper()
@@ -170,9 +170,9 @@ def render():
 
     if qtd_datas_invalidas or qtd_valores_invalidos:
         st.warning(
-            "Existem lancamentos antigos com dados invalidos: "
+            "Existem lançamentos antigos com dados invalidos: "
             f"{qtd_datas_invalidas} data(s) e {qtd_valores_invalidos} valor(es). "
-            "Revise esses registros para manter os indicadores confiaveis."
+            "Revise esses registros para manter os indicadores confiáveis."
         )
 
     st.markdown(f"""
