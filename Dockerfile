@@ -9,4 +9,4 @@ RUN mkdir -p /data/tenants /data/backups \
 ENV FIELMORDOMO_DATA_DIR=/data
 USER app
 EXPOSE 8501
-CMD ["streamlit", "run", "app.py", "--server.port=8501", "--server.address=0.0.0.0", "--server.headless=true", "--browser.gatherUsageStats=false", "--server.fileWatcherType=none"]
+CMD ["streamlit", "run", "servidor.py", "--server.port=8501", "--server.address=0.0.0.0", "--server.headless=true", "--browser.gatherUsageStats=false", "--server.fileWatcherType=none"]
