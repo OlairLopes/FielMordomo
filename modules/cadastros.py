@@ -33,6 +33,19 @@ FUNCOES = [
 SEXO_OPC = ["Masculino", "Feminino", ""]
 TIPOS_CADASTRO = ["Membro", "Fornecedor"]
 
+# Perfis de login (st.session_state["modo"]) que podem criar, editar e excluir
+# cadastros. Sao os perfis que ja tem "Membros" no menu padrao em app.py
+# (PAGINAS_IGREJA, PAGINAS_TESOUREIRO e PAGINAS_SECRETARIO_GERAL), mais o
+# super admin. Os demais perfis (ex.: Pastor Auxiliar) so chegam aqui quando
+# o gestor libera "Membros" no Controle de acessos, e entram somente para
+# consulta.
+PERFIS_QUE_EDITAM_CADASTROS = {"admin", "igreja", "tesoureiro", "secretario_geral"}
+
+
+def _pode_editar_cadastros():
+    """True quando o perfil logado pode alterar cadastros de membros."""
+    return st.session_state.get("modo", "") in PERFIS_QUE_EDITAM_CADASTROS
+
 # ═══════════════════════════════════════════════════════════════════════
 # Historico do membro - tipos de ocorrencia padronizados
 # Formato: (codigo, rotulo, categoria)  -> categoria: Entrada | Saida | Normal
@@ -318,15 +331,31 @@ def _rotulo_tipo_historico(codigo, ocorrencia, categoria):
     return f"{codigo} - {ocorrencia} - {categoria}"
 
 
-def _renderizar_historico_membro(slug, id_cadastro, congregacao_padrao):
+def _renderizar_historico_membro(slug, id_cadastro, congregacao_padrao, pode_editar=True):
     """Aba de historico do membro: registra e lista marcos e movimentacoes
-    (conversao, batismo, consagracoes, transferencias, desligamentos, etc.)."""
+    (conversao, batismo, consagracoes, transferencias, desligamentos, etc.).
+    Com pode_editar=False, so lista (sem adicionar nem excluir)."""
     st.caption(
         "Registre os marcos e movimentações do membro na igreja: conversão, "
         "batismo, consagrações, transferências, desligamentos, etc."
     )
 
-    with st.expander("➕ Adicionar ocorrencia", expanded=False):
+    if pode_editar:
+        _form_nova_ocorrencia_historico(slug, id_cadastro, congregacao_padrao)
+
+    st.divider()
+
+    df_hist = _listar_historico(slug, id_cadastro)
+
+    if df_hist.empty:
+        st.info("Nenhuma ocorrência registrada ainda para este membro.")
+        return
+
+    _lista_historico(slug, df_hist, pode_editar)
+
+
+def _form_nova_ocorrencia_historico(slug, id_cadastro, congregacao_padrao):
+    with st.expander("➕ Adicionar ocorrência", expanded=False):
         opcoes_tipo = {
             _rotulo_tipo_historico(codigo, ocorrencia, categoria): (codigo, ocorrencia, categoria)
             for codigo, ocorrencia, categoria in TIPOS_HISTORICO
@@ -383,14 +412,8 @@ def _renderizar_historico_membro(slug, id_cadastro, congregacao_padrao):
                 st.toast("✅ Ocorrência registrada!")
                 st.rerun()
 
-    st.divider()
 
-    df_hist = _listar_historico(slug, id_cadastro)
-
-    if df_hist.empty:
-        st.info("Nenhuma ocorrencia registrada ainda para este membro.")
-        return
-
+def _lista_historico(slug, df_hist, pode_editar):
     for _, linha in df_hist.iterrows():
         categoria_h = linha.get("categoria") or "Normal"
         cor_cat = CATEGORIA_COR.get(categoria_h, "#3B82F6")
@@ -434,6 +457,8 @@ def _renderizar_historico_membro(slug, id_cadastro, congregacao_padrao):
                 """,
                 unsafe_allow_html=True,
             )
+        if not pode_editar:
+            continue
         with col_del:
             if st.button(
                 "🗑️",
@@ -714,7 +739,8 @@ def _renderizar_biometria_membro(slug, id_cadastro, somente_leitura):
         st.markdown(TEXTO_TERMO_BIOMETRIA)
 
     if somente_leitura:
-        st.caption("Para registrar ou revogar o consentimento, clique em editar.")
+        if _pode_editar_cadastros():
+            st.caption("Para registrar ou revogar o consentimento, clique em editar.")
         return
 
     if ativo:
@@ -942,7 +968,9 @@ def _ficha_cadastro(slug, plano, p_info, congregacao_fixa, bloqueado, limite, re
             if novo or id_atual is None:
                 st.info("Salve o cadastro primeiro para registrar o histórico do membro.")
             else:
-                _renderizar_historico_membro(slug, id_atual, congregacao_fixa)
+                _renderizar_historico_membro(
+                    slug, id_atual, congregacao_fixa, pode_editar=_pode_editar_cadastros(),
+                )
 
     if tab_biometria is not None:
         with tab_biometria:
@@ -1052,6 +1080,7 @@ def _painel_cadastros(slug, df, plano, p_info, congregacao_fixa, bloqueado, limi
     )
     sk_modo = f"cadf_modo_{slug}"
     sk_idx = f"cadf_idx_{slug}"
+    pode_editar = _pode_editar_cadastros()
 
     df_ficha = df.sort_values("nome", kind="stable").reset_index(drop=True) if not df.empty else df
     ids_ficha = df_ficha["id_cadastro"].astype(int).tolist() if not df_ficha.empty else []
@@ -1060,6 +1089,11 @@ def _painel_cadastros(slug, df, plano, p_info, congregacao_fixa, bloqueado, limi
         st.session_state[sk_modo] = "navegar" if ids_ficha else "novo"
     if sk_idx not in st.session_state or st.session_state[sk_idx] >= len(ids_ficha):
         st.session_state[sk_idx] = 0
+
+    if not pode_editar:
+        # Perfil somente consulta: nunca entra em "novo" ou "editar", mesmo que
+        # o session_state tenha ficado com esse valor de outra sessao/perfil.
+        st.session_state[sk_modo] = "navegar"
 
     modo = st.session_state[sk_modo]
     idx = st.session_state[sk_idx]
@@ -1122,10 +1156,12 @@ def _painel_cadastros(slug, df, plano, p_info, congregacao_fixa, bloqueado, limi
                     st.rerun()
 
     with st.container(key=f"cad_toolbar_{slug}", horizontal=True, gap="small"):
-        if st.button("Novo cadastro", key=f"cadt_novo_{slug}", icon=":material/add:", help="Novo cadastro"):
+        if pode_editar and st.button(
+            "Novo cadastro", key=f"cadt_novo_{slug}", icon=":material/add:", help="Novo cadastro",
+        ):
             st.session_state[sk_modo] = "novo"
             st.rerun()
-        if st.button(
+        if pode_editar and st.button(
             "", key=f"cadt_editar_{slug}", icon=":material/edit:", help="Editar",
             disabled=registro_atual is None or modo == "novo",
         ):
@@ -1145,7 +1181,7 @@ def _painel_cadastros(slug, df, plano, p_info, congregacao_fixa, bloqueado, limi
             st.session_state[sk_idx] = idx + 1
             st.session_state[sk_modo] = "navegar"
             st.rerun()
-        if st.button(
+        if pode_editar and st.button(
             "", key=f"cadt_excluir_{slug}", icon=":material/delete:", help="Excluir",
             disabled=registro_atual is None or modo == "novo",
         ):
@@ -1157,12 +1193,18 @@ def _painel_cadastros(slug, df, plano, p_info, congregacao_fixa, bloqueado, limi
     if modo != "novo" and ids_ficha:
         st.caption(f"Registro {idx + 1} de {len(ids_ficha)}")
     elif not ids_ficha and modo != "novo":
-        st.info("Nenhum cadastro ainda. Use o botao ➕ da barra acima para criar o primeiro.")
+        if pode_editar:
+            st.info("Nenhum cadastro ainda. Use o botão ➕ da barra acima para criar o primeiro.")
+        else:
+            st.info("Nenhum cadastro ainda.")
         return
 
     disabled_navegar = modo == "navegar"
     if disabled_navegar:
-        st.caption("Modo consulta — clique no lapis da barra acima para editar.")
+        if pode_editar:
+            st.caption("Modo consulta — clique no lápis da barra acima para editar.")
+        else:
+            st.caption("Modo consulta — seu perfil pode apenas visualizar os cadastros.")
 
     _ficha_cadastro(slug, plano, p_info, congregacao_fixa, bloqueado, limite, registro_atual, modo)
 
@@ -1218,32 +1260,35 @@ def render():
             if selecionado_pre != "Selecione":
                 row_pre = op_pre[selecionado_pre]
                 st.write(row_pre.to_dict())
-                c_aprovar, c_rejeitar, c_dup = st.columns(3)
-                with c_aprovar:
-                    if st.button("Aprovar como membro", type="primary"):
-                        try:
-                            aprovar_pre_cadastro_membro(slug, int(row_pre["id_pre_cadastro"]))
-                        except Exception as exc:
-                            logging.exception("cadastros.render: erro tratado")
-                            st.error(str(exc))
-                        else:
-                            _invalida(slug)
-                            st.success("Pre-cadastro aprovado e membro criado.")
+                if not _pode_editar_cadastros():
+                    st.caption("Seu perfil pode apenas visualizar os pré-cadastros.")
+                else:
+                    c_aprovar, c_rejeitar, c_dup = st.columns(3)
+                    with c_aprovar:
+                        if st.button("Aprovar como membro", type="primary"):
+                            try:
+                                aprovar_pre_cadastro_membro(slug, int(row_pre["id_pre_cadastro"]))
+                            except Exception as exc:
+                                logging.exception("cadastros.render: erro tratado")
+                                st.error(str(exc))
+                            else:
+                                _invalida(slug)
+                                st.success("Pré-cadastro aprovado e membro criado.")
+                                st.rerun()
+                    with c_rejeitar:
+                        if st.button("Rejeitar"):
+                            atualizar_status_pre_cadastro(
+                                slug, int(row_pre["id_pre_cadastro"]), "Rejeitado"
+                            )
+                            st.success("Pré-cadastro rejeitado.")
                             st.rerun()
-                with c_rejeitar:
-                    if st.button("Rejeitar"):
-                        atualizar_status_pre_cadastro(
-                            slug, int(row_pre["id_pre_cadastro"]), "Rejeitado"
-                        )
-                        st.success("Pre-cadastro rejeitado.")
-                        st.rerun()
-                with c_dup:
-                    if st.button("Marcar duplicado"):
-                        atualizar_status_pre_cadastro(
-                            slug, int(row_pre["id_pre_cadastro"]), "Duplicado"
-                        )
-                        st.success("Pre-cadastro marcado como duplicado.")
-                        st.rerun()
+                    with c_dup:
+                        if st.button("Marcar duplicado"):
+                            atualizar_status_pre_cadastro(
+                                slug, int(row_pre["id_pre_cadastro"]), "Duplicado"
+                            )
+                            st.success("Pré-cadastro marcado como duplicado.")
+                            st.rerun()
 
     # ─── Barra de progresso de membros ──────────────────────────────
     if not df.empty and "tipo_cadastro" in df.columns:
