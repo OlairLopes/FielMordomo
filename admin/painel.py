@@ -18,7 +18,7 @@ from data.repository import (
     restaurar_backup_zip,
     validar_nova_senha,
 )
-from utils.helpers import confirmar_exclusao
+from utils.helpers import cabecalho_modulo, confirmar_exclusao
 from admin.dashboard_geral import render_dashboard_geral
 from admin.ministerios import render_ministerios
 
@@ -26,7 +26,7 @@ PLANOS = ["basico", "profissional", "premium"]
 
 
 def render():
-    st.title("FielMordomo — Painel Admin")
+    cabecalho_modulo("Painel do Administrador")
     st.caption("Gerenciamento de igrejas e planos")
 
     aba1, aba2, aba_min, aba3, aba4, aba5, aba6, aba7 = st.tabs([

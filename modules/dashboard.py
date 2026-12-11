@@ -18,7 +18,7 @@ from data.repository import (
     obter_config_igreja,
     senha_pastoral_configurada,
 )
-from utils.helpers import formatar_moeda, gerar_csv, slug_da_sessao
+from utils.helpers import cabecalho_modulo, formatar_moeda, gerar_csv, slug_da_sessao
 
 
 CORES = {
@@ -1982,7 +1982,7 @@ td {{ padding:6px 8px;border-bottom:1px solid #F1F5F9;color:#334155; }}
 
 def render():
     _injetar_css()
-    st.markdown("## 📊 Dashboard Financeiro")
+    cabecalho_modulo("Dashboard Financeiro")
     st.caption("Visao executiva para decisao, conferência e acompanhamento de tendencias.")
     slug = slug_da_sessao()
     df_lanc, df_cad = carregar_lancamentos(slug), carregar_cadastros(slug)

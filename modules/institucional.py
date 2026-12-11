@@ -8,7 +8,7 @@ import streamlit as st
 
 from data.repository import listar_igrejas, obter_pix_igreja
 from utils.helpers import normalizar_data_digitada
-from utils.tokens import definir_idioma_pagina
+from utils.tokens import CSS_OCULTAR_BLOCOS_SO_ESTILO, definir_idioma_pagina
 
 
 AZUL_PRINCIPAL = "#0B3A66"
@@ -290,16 +290,14 @@ def _render_atualizar_cadastro_publico():
 
     st.markdown(
         """
-        <div class="fm-update-page">
-          <div class="fm-update-card">
-            <h1>Atualização de cadastro</h1>
-            <p>
-              Informe os dados de identificação para localizar seu cadastro.
-              O CPF e a data de nascimento são usados apenas para confirmar sua identidade.
-              Caso seu cadastro ainda não exista, você poderá enviar um pré-cadastro
-              para análise da secretaria da igreja.
-            </p>
-          </div>
+        <div class="fm-public-hero">
+          <h1>Atualização de cadastro</h1>
+          <p>
+            Informe os dados de identificação para localizar seu cadastro.
+            O CPF e a data de nascimento são usados apenas para confirmar sua identidade.
+            Caso seu cadastro ainda não exista, você poderá enviar um pré-cadastro
+            para análise da secretaria da igreja.
+          </p>
         </div>
         """,
         unsafe_allow_html=True,
@@ -575,6 +573,9 @@ def _css_base():
             font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
         }}
 
+        .fm-navbar-wrap, .fm-navbar-wrap *, .fm-footer, .fm-footer * {{
+            font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+        }}
         .fm-navbar-wrap {{
             position: sticky;
             top: 0;
@@ -843,15 +844,15 @@ def _css_base():
         .fm-cta-new p {{ margin: 0; color: #C9D5E8; }}
         .fm-gold-btn {{ padding: 14px 20px; border-radius: 8px; background: var(--fm-gold); color: #172238; font-weight: 800; text-decoration: none; white-space: nowrap; }}
 
-        .fm-footer {{ padding: 30px 24px; background: var(--fm-navy-deep); color: #AFC0D6; }}
-        .fm-footer-inner {{ width: min(1120px,100%); margin: 0 auto; display: flex; justify-content: space-between; gap: 24px; font-size: .78rem; }}
+        .fm-footer {{ padding: 30px 16px; background: var(--fm-navy-deep); color: #AFC0D6; }}
+        .fm-footer-inner {{ width: min(1180px,100%); margin: 0 auto; display: flex; justify-content: space-between; gap: 24px; font-size: .78rem; }}
         .fm-footer a {{ margin-left: 16px; color: #DCE6F3; text-decoration: none; }}
 
         .fm-page-update {{ background: var(--fm-surface); }}
         .fm-public-shell, .fm-legal, .fm-contact {{ color: var(--fm-ink); }}
-        .fm-simple-page {{ min-height: 70vh; padding: 58px 24px; background: var(--fm-surface); }}
+        .fm-simple-page {{ min-height: 70vh; padding: 20px 16px 58px; background: var(--fm-surface); }}
         .fm-simple-card {{
-            width: min(880px, 100%);
+            width: min({LARGURA_CONTEUDO_PUBLICO}px, 100%);
             margin: 0 auto;
             padding: 38px;
             border: 1px solid var(--fm-line);
@@ -862,10 +863,6 @@ def _css_base():
         .fm-simple-card h1 {{ margin: 0 0 18px; color: var(--fm-navy); font-size: 2.25rem; letter-spacing: 0; }}
         .fm-simple-card h2 {{ margin: 28px 0 10px; color: var(--fm-navy); font-size: 1.08rem; }}
         .fm-simple-card p {{ color: var(--fm-muted); line-height: 1.72; }}
-        .fm-update-page {{ padding: 12px 24px 2px; }}
-        .fm-update-card {{ width: min(920px,100%); margin: 0 auto; }}
-        .fm-update-card h1 {{ margin: 0 0 10px; color: var(--fm-navy); font-size: 2.15rem; letter-spacing: 0; }}
-        .fm-update-card p {{ max-width: 760px; margin: 0; color: var(--fm-muted); line-height: 1.65; }}
 
         @media (max-width: 980px) {{
             .fm-menu-toggle {{ display: flex; }}
@@ -930,7 +927,6 @@ def _css_base():
             .fm-footer a {{ display: inline-block; margin: 7px 13px 0 0; }}
             .fm-simple-page {{ padding: 32px 16px; }}
             .fm-simple-card {{ padding: 24px 20px; }}
-            .fm-update-page {{ padding: 10px 18px 2px; }}
         }}
     </style>
     """
@@ -1172,9 +1168,11 @@ def _render_html(html_final: str):
         st.markdown(html_final, unsafe_allow_html=True)
 
 
-def render_barra_publica():
-    """Barra de menu do site, para paginas publicas fora da pagina inicial (contribuicao, verificacao)."""
-    st.markdown(_html_sem_indentacao(_css_base() + _navbar()), unsafe_allow_html=True)
+def render_pagina_publica(chave_conteudo, render_conteudo):
+    """Monta uma pagina publica fora do site institucional (contribuicao,
+    verificacao) no mesmo padrao das subpaginas: menu no topo e conteudo na
+    coluna central."""
+    _render_subpagina(chave_conteudo, render_conteudo)
 
 
 def _html_sem_indentacao(html_final: str) -> str:
@@ -1280,29 +1278,6 @@ def _render_agenda_publica():
     st.markdown(
         """
         <style>
-            .fm-public-shell {
-                max-width: 1040px;
-                margin: 8px auto 28px;
-                padding: 0 18px;
-            }
-            .fm-public-hero {
-                background: #FFFFFF;
-                border: 1px solid #E5E7EB;
-                border-radius: 12px;
-                padding: 18px 24px;
-                box-shadow: 0 18px 45px rgba(6, 27, 68, .08);
-                margin-bottom: 10px;
-            }
-            .fm-public-hero h1 {
-                color: #061B44;
-                margin: 0 0 8px;
-                font-size: 2rem;
-            }
-            .fm-public-hero p {
-                color: #475569;
-                margin: 0;
-                line-height: 1.55;
-            }
             .fm-event-card {
                 display: grid;
                 grid-template-columns: 150px 1fr;
@@ -1411,15 +1386,13 @@ def _render_agenda_publica():
                 }
             }
         </style>
-        <div class="fm-public-shell">
-            <div class="fm-public-hero">
-                <h1>Agenda da Igreja</h1>
-                <p>
-                    Consulte os próximos eventos públicos. Membros podem informar o CPF
-                    para visualizar também os eventos internos liberados para a membresia.
-                    Eventos restritos não são exibidos nesta página.
-                </p>
-            </div>
+        <div class="fm-public-hero">
+            <h1>Agenda da Igreja</h1>
+            <p>
+                Consulte os próximos eventos públicos. Membros podem informar o CPF
+                para visualizar também os eventos internos liberados para a membresia.
+                Eventos restritos não são exibidos nesta página.
+            </p>
         </div>
         """,
         unsafe_allow_html=True,
@@ -1477,6 +1450,92 @@ def _render_agenda_publica():
     _render_cards_eventos(eventos, titulo, slug=slug)
 
 
+LARGURA_CONTEUDO_PUBLICO = 960
+
+
+def _css_subpagina(chave_conteudo):
+    """CSS comum das subpaginas publicas (agenda, pedidos, leitura).
+
+    O menu e o rodape ocupam a largura toda, como na pagina inicial. Todo o
+    conteudo da pagina fica num st.container(key=chave_conteudo) com a mesma
+    largura e as mesmas bordas, para que titulo, campos e cartoes se alinhem.
+    """
+    return f"""
+        <style>
+            header[data-testid="stHeader"],
+            section[data-testid="stSidebar"],
+            [data-testid="stSidebarCollapsedControl"],
+            #MainMenu,
+            footer {{
+                display: none !important;
+            }}
+            .stApp {{
+                background: #F5F7FA !important;
+            }}
+            .block-container {{
+                padding: 0 0 1rem 0 !important;
+                margin: 0 !important;
+                max-width: 100% !important;
+            }}
+            main .block-container > div:first-child {{
+                margin-top: 0 !important;
+                padding-top: 0 !important;
+            }}
+            div[data-testid="stVerticalBlock"] {{
+                gap: .25rem !important;
+            }}
+            div.st-key-{chave_conteudo} {{
+                width: min({LARGURA_CONTEUDO_PUBLICO}px, calc(100% - 32px)) !important;
+                margin: 20px auto 8px !important;
+                gap: .75rem !important;
+            }}
+            div.st-key-{chave_conteudo} div[data-testid="stForm"] {{
+                margin: 0 !important;
+            }}
+            .fm-public-hero {{
+                background: #FFFFFF;
+                border: 1px solid #E5E7EB;
+                border-radius: 12px;
+                padding: 18px 24px;
+                box-shadow: 0 18px 45px rgba(6, 27, 68, .08);
+                margin: 0 0 14px;
+            }}
+            .fm-public-hero h1 {{
+                color: #061B44;
+                margin: 0 0 8px;
+                padding: 0;
+                font-size: 2rem;
+                line-height: 1.2;
+            }}
+            .fm-public-hero p {{
+                color: #475569;
+                margin: 0;
+                line-height: 1.55;
+            }}
+            @media (max-width: 700px) {{
+                .fm-public-hero {{ padding: 16px 18px; }}
+                .fm-public-hero h1 {{ font-size: 1.55rem; }}
+            }}
+        </style>
+    """
+
+
+def _render_subpagina(chave_conteudo, render_conteudo, css_extra=""):
+    st.markdown(
+        _html_sem_indentacao(
+            CSS_OCULTAR_BLOCOS_SO_ESTILO + _css_subpagina(chave_conteudo) + css_extra
+        ),
+        unsafe_allow_html=True,
+    )
+    st.markdown(
+        _html_sem_indentacao(_css_base() + _navbar()),
+        unsafe_allow_html=True,
+    )
+    with st.container(key=chave_conteudo):
+        render_conteudo()
+    st.markdown(_html_sem_indentacao(_footer()), unsafe_allow_html=True)
+
+
 def render_institucional():
     definir_idioma_pagina()
     st.markdown(
@@ -1500,162 +1559,22 @@ def render_institucional():
                 display: none !important;
             }
         </style>
-        """,
+        """ + CSS_OCULTAR_BLOCOS_SO_ESTILO,
         unsafe_allow_html=True,
     )
 
     if _pagina_atual() == "atualizar-cadastro":
-        st.markdown(
-            """
-            <style>
-                .stApp {
-                    background: #F5F7FA !important;
-                }
-                .block-container {
-                    padding: 0 0 1rem 0 !important;
-                    margin: 0 !important;
-                    max-width: 100% !important;
-                }
-                main .block-container > div:first-child {
-                    margin-top: 0 !important;
-                    padding-top: 0 !important;
-                }
-                div[data-testid="stVerticalBlock"] {
-                    gap: 0 !important;
-                }
-                div[data-testid="stVerticalBlock"] > div {
-                    padding-top: 0 !important;
-                    margin-top: 0 !important;
-                }
-                div[data-testid="stHtml"] {
-                    margin: 0 !important;
-                    padding: 0 !important;
-                }
-                div[data-testid="stHtml"] iframe {
-                    min-height: 0 !important;
-                }
-                div[data-testid="stForm"] {
-                    max-width: 920px;
-                    margin: 16px auto 8px auto !important;
-                    padding: 0 24px !important;
-                }
-                div[data-testid="stAlert"] {
-                    max-width: 920px;
-                    margin: 8px auto !important;
-                }
-            </style>
-            """,
-            unsafe_allow_html=True,
-        )
-        st.markdown(
-            _html_sem_indentacao(
-                _css_base()
-                + _navbar()
-            ),
-            unsafe_allow_html=True,
-        )
-        _render_atualizar_cadastro_publico()
-        st.markdown(_html_sem_indentacao(_footer()), unsafe_allow_html=True)
+        _render_subpagina("fm-atualizar-pagina", _render_atualizar_cadastro_publico)
         return
 
     if _pagina_atual() == "pedidos-oracao":
-        st.markdown(
-            """
-            <style>
-                .stApp {
-                    background: #F5F7FA !important;
-                }
-                .block-container {
-                    padding: 0 0 1rem 0 !important;
-                    margin: 0 !important;
-                    max-width: 100% !important;
-                }
-                div[data-testid="stForm"],
-                div[data-testid="stAlert"],
-                div[data-testid="stMarkdownContainer"],
-                div[data-testid="stSuccess"] {
-                    max-width: 920px;
-                    margin-left: auto !important;
-                    margin-right: auto !important;
-                }
-                div[data-testid="stVerticalBlock"] {
-                    gap: .25rem !important;
-                }
-                div[data-testid="stForm"] {
-                    margin-top: 0 !important;
-                    margin-bottom: 8px !important;
-                }
-                main .block-container > div:first-child {
-                    margin-top: 0 !important;
-                    padding-top: 0 !important;
-                }
-            </style>
-            """,
-            unsafe_allow_html=True,
-        )
-        st.markdown(
-            _html_sem_indentacao(
-                _css_base()
-                + _navbar()
-            ),
-            unsafe_allow_html=True,
-        )
         from modules.pedidos_oracao import render_publico
 
-        render_publico()
-        st.markdown(_html_sem_indentacao(_footer()), unsafe_allow_html=True)
+        _render_subpagina("fm-pedidos-pagina", render_publico)
         return
 
     if _pagina_atual() == "agenda":
-        st.markdown(
-            """
-            <style>
-                .stApp {
-                    background: #F5F7FA !important;
-                }
-                .block-container {
-                    padding: 0 0 1rem 0 !important;
-                    margin: 0 !important;
-                    max-width: 100% !important;
-                }
-                div[data-testid="stForm"],
-                div[data-testid="stAlert"],
-                div[data-testid="stMarkdownContainer"],
-                div[data-testid="stSelectbox"] {
-                    max-width: 1040px;
-                    margin-left: auto !important;
-                    margin-right: auto !important;
-                }
-                div[data-testid="stSelectbox"] {
-                    padding-left: 18px !important;
-                    padding-right: 18px !important;
-                    box-sizing: border-box !important;
-                }
-                div[data-testid="stForm"] {
-                    box-sizing: border-box !important;
-                    margin-top: 0 !important;
-                    margin-bottom: 8px !important;
-                }
-                div[data-testid="stVerticalBlock"] {
-                    gap: .25rem !important;
-                }
-                main .block-container > div:first-child {
-                    margin-top: 0 !important;
-                    padding-top: 0 !important;
-                }
-            </style>
-            """,
-            unsafe_allow_html=True,
-        )
-        st.markdown(
-            _html_sem_indentacao(
-                _css_base()
-                + _navbar()
-            ),
-            unsafe_allow_html=True,
-        )
-        _render_agenda_publica()
-        st.markdown(_html_sem_indentacao(_footer()), unsafe_allow_html=True)
+        _render_subpagina("fm-agenda-pagina", _render_agenda_publica)
         return
 
     if _pagina_atual() == "leitura-biblica":
@@ -1671,7 +1590,7 @@ def render_institucional():
                     max-width: 100% !important;
                 }
                 div[class*="st-key-leitura-pagina"] {
-                    max-width: 920px;
+                    width: min(LARGURA_CONTEUDO_PUBLICOpx, calc(100% - 32px)) !important;
                     margin-left: auto !important;
                     margin-right: auto !important;
                 }
@@ -1693,7 +1612,7 @@ def render_institucional():
                     background: linear-gradient(135deg, #061B44 0%, #0B3A66 100%);
                     border-radius: 20px;
                     padding: 30px 32px;
-                    margin: 4px 0 18px;
+                    margin: 20px 0 18px;
                     color: #FFFFFF;
                 }
                 .leitura-hero-eyebrow {
@@ -1850,7 +1769,7 @@ def render_institucional():
                     }
                 }
             </style>
-            """,
+            """.replace("LARGURA_CONTEUDO_PUBLICO", str(LARGURA_CONTEUDO_PUBLICO)),
             unsafe_allow_html=True,
         )
         st.markdown(

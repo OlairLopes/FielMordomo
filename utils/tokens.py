@@ -17,6 +17,17 @@ COR = {
     "whatsapp": "#25D366",
 }
 
+# Blocos do Streamlit que so carregam estilo (style/meta) tem altura zero, mas
+# ainda ocupam o espacamento entre elementos: empurravam o conteudo para baixo
+# e deixavam o titulo de cada tela numa altura diferente. Injete sempre via
+# st.markdown: o st.html sanitiza o CSS e quebraria esta regra (e o resto da
+# folha de estilo).
+CSS_OCULTAR_BLOCOS_SO_ESTILO = (
+    '<style>div[data-testid="stElementContainer"]:has([data-testid="stMarkdownContainer"])'
+    ':not(:has([data-testid="stMarkdownContainer"] > :not(style, meta, link)))'
+    "{display:none !important;}</style>"
+)
+
 ESTILOS_PUBLICOS = f"""
 <style>
 :root {{
