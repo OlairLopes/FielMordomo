@@ -297,32 +297,37 @@ def _tab_auditoria(dados, ministerio_slug, inicio, fim):
     st.dataframe(detalhes, use_container_width=True, hide_index=True)
 
 
-def render():
+def render(ministerio_fixo=None):
+    """Painel consolidado. Sem `ministerio_fixo`, o administrador escolhe o ministerio.
+    Com ele ({id, nome, slug}), mostra so esse ministerio, sem seletor (painel da sede)."""
     _injetar_css()
+    titulo = _escape(ministerio_fixo["nome"]) if ministerio_fixo else "Dashboard Ministerial"
     st.markdown(
-        """
+        f"""
         <div class="min-hero">
-          <h1>Dashboard Ministerial</h1>
+          <h1>{titulo}</h1>
           <p>Visao financeira consolidada das congregacoes vinculadas ao ministerio.</p>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-    ministerios = listar_ministerios()
-    if ministerios.empty:
-        st.error("Nenhum ministerio ativo foi encontrado.")
-        return
-
     hoje = datetime.date.today()
     inicio_padrao = hoje.replace(day=1)
-    opcoes = {
-        f"{row['nome']} ({int(row['qtd_igrejas'])} congregacao(oes))": row
-        for _, row in ministerios.iterrows()
-    }
     f1, f2, f3, f4 = st.columns([2.2, 1, 1, 1])
-    with f1:
-        ministerio_label = st.selectbox("Ministerio", list(opcoes), key="dashboard_ministerio")
+    if ministerio_fixo:
+        ministerio = ministerio_fixo
+    else:
+        ministerios = listar_ministerios()
+        if ministerios.empty:
+            st.error("Nenhum ministerio ativo foi encontrado.")
+            return
+        opcoes = {
+            f"{row['nome']} ({int(row['qtd_igrejas'])} congregacao(oes))": row
+            for _, row in ministerios.iterrows()
+        }
+        with f1:
+            ministerio = opcoes[st.selectbox("Ministerio", list(opcoes), key="dashboard_ministerio")]
     with f2:
         inicio = st.date_input("Inicio", inicio_padrao, key="dashboard_ministerio_inicio")
     with f3:
@@ -332,7 +337,6 @@ def render():
             "Incluir inativas", value=False, key="dashboard_ministerio_inativas"
         )
 
-    ministerio = opcoes[ministerio_label]
     try:
         dados = carregar_dashboard_ministerio(
             int(ministerio["id"]), inicio, fim, incluir_inativas=incluir_inativas

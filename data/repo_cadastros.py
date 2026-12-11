@@ -1,4 +1,5 @@
 """Dominio: cadastros."""
+from data.repo_ministerios import plano_efetivo
 import hmac
 from data import repo_base as _base
 from data.repo_base import (
@@ -45,7 +46,7 @@ def _limite_membros_da_igreja(slug: str):
         row = conn.execute(
             "SELECT plano FROM igrejas WHERE slug=? AND ativa=1", (slug,)
         ).fetchone()
-    plano = str(row["plano"] if row else "basico").strip().lower()
+    plano = plano_efetivo(slug, row["plano"] if row else "basico")
     return LIMITES_MEMBROS_PLANO.get(plano, LIMITES_MEMBROS_PLANO["basico"])
 
 

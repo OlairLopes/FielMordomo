@@ -207,13 +207,23 @@ def vincular_igreja_ministerio(ministerio_id, igreja_id, tipo_unidade="congregac
         raise ValueError("Tipo de unidade invalido.")
     with _conn(_base.MASTER_DB) as conn:
         existe_ministerio = conn.execute(
-            "SELECT 1 FROM ministerios WHERE id=?", (int(ministerio_id),)
+            "SELECT id, slug FROM ministerios WHERE id=?", (int(ministerio_id),)
         ).fetchone()
         existe_igreja = conn.execute(
             "SELECT 1 FROM igrejas WHERE id=?", (int(igreja_id),)
         ).fetchone()
         if not existe_ministerio or not existe_igreja:
             raise ValueError("Ministerio ou igreja nao encontrado.")
+        if tipo_unidade == "sede":
+            # O Ministerio Principal reune igrejas sem relacao entre si: nao pode ter sede.
+            if existe_ministerio["slug"] == _base.MINISTERIO_PADRAO_SLUG:
+                raise ValueError("O Ministerio Principal nao tem sede. Crie um ministerio proprio.")
+            # Um ministerio tem uma unica sede: a anterior vira congregacao.
+            conn.execute(
+                """UPDATE ministerio_igrejas SET tipo_unidade='congregacao'
+                   WHERE ministerio_id=? AND tipo_unidade='sede'""",
+                (int(ministerio_id),),
+            )
         conn.execute("DELETE FROM ministerio_igrejas WHERE igreja_id=?", (int(igreja_id),))
         conn.execute(
             """INSERT INTO ministerio_igrejas (ministerio_id, igreja_id, tipo_unidade)

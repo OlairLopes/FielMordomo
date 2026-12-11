@@ -65,6 +65,11 @@ PAGINAS_IGREJA = {
     "backup": ("Backup", "modules.backup"),
     "minha_conta": ("Minha conta", "modules.minha_conta"),
 }
+# Pagina exclusiva da sede de um ministerio: entra no menu so quando a igreja
+# logada e sede (ver _paginas_igreja). Nao e liberavel para outros usuarios.
+PAGINA_MINISTERIO = {
+    "ministerio": ("Painel do Ministério", "modules.painel_ministerio"),
+}
 PAGINAS_TESOUREIRO = {
     "lancamentos": ("Lançamentos", "modules.lancamentos"),
     "contribuicoes": ("Contribuições", "modules.contribuicao_online"),
@@ -120,6 +125,7 @@ ICONES_MENU = {
     "aniversariantes": "cake",
     "backup": "backup",
     "minha_conta": "person",
+    "ministerio": "account_tree",
 }
 
 # Agrupamento visual da sidebar da igreja (ordem controlada)
@@ -129,6 +135,7 @@ GRUPOS_MENU_IGREJA = [
     ("Cadastros", "#3B82F6", ["cadastros", "documentos", "visitantes", "aniversariantes"]),
     ("Ministerio", "#8B5CF6", ["ebd", "gfc", "orhafe", "obreiros", "pedidos_oracao"]),
     ("Eventos", "#F59E0B", ["eventos", "geo_frequencia"]),
+    ("Ministério", "#0EA5E9", ["ministerio"]),
     ("Sistema", "#6B7280", ["backup", "minha_conta"]),
 ]
 
@@ -611,7 +618,8 @@ def _paginas_com_permissoes(paginas_base, tipo_login, usuario):
     return paginas
 
 
-def _sidebar_igreja(pagina_atual, igreja):
+def _sidebar_igreja(pagina_atual, igreja, paginas=None):
+    paginas = paginas or PAGINAS_IGREJA
     with st.sidebar:
         _render_logo_sidebar(igreja.get("slug", ""))
         st.markdown(
@@ -636,8 +644,8 @@ def _sidebar_igreja(pagina_atual, igreja):
         # Renderiza cada grupo com seu titulo colorido
         chaves_ja_renderizadas = {"home"}
         for titulo_grupo, cor_grupo, chaves in GRUPOS_MENU_IGREJA:
-            # Filtra apenas as chaves que existem em PAGINAS_IGREJA
-            chaves_validas = [c for c in chaves if c in PAGINAS_IGREJA]
+            # Filtra apenas as chaves que existem nas paginas desta igreja
+            chaves_validas = [c for c in chaves if c in paginas]
             if not chaves_validas:
                 continue
 
@@ -651,11 +659,11 @@ def _sidebar_igreja(pagina_atual, igreja):
             # Ordena alfabeticamente dentro do grupo
             chaves_ordenadas = sorted(
                 chaves_validas,
-                key=lambda c: _chave_ordenacao_menu((c, PAGINAS_IGREJA[c])),
+                key=lambda c: _chave_ordenacao_menu((c, paginas[c])),
             )
 
             for chave in chaves_ordenadas:
-                rotulo, _ = PAGINAS_IGREJA[chave]
+                rotulo, _ = paginas[chave]
                 chaves_ja_renderizadas.add(chave)
                 if st.button(
                     _rotulo_menu(chave, rotulo),
@@ -670,7 +678,7 @@ def _sidebar_igreja(pagina_atual, igreja):
         # Renderiza qualquer chave "orfa" que nao esteja em nenhum grupo
         # (fallback para compatibilidade com futuros modulos)
         chaves_orfas = [
-            c for c in PAGINAS_IGREJA.keys() if c not in chaves_ja_renderizadas
+            c for c in paginas.keys() if c not in chaves_ja_renderizadas
         ]
         if chaves_orfas:
             st.markdown(
@@ -678,9 +686,9 @@ def _sidebar_igreja(pagina_atual, igreja):
                 unsafe_allow_html=True,
             )
             for chave in sorted(chaves_orfas, key=lambda c: _chave_ordenacao_menu(
-                (c, PAGINAS_IGREJA[c])
+                (c, paginas[c])
             )):
-                rotulo, _ = PAGINAS_IGREJA[chave]
+                rotulo, _ = paginas[chave]
                 if st.button(
                     _rotulo_menu(chave, rotulo),
                     key=f"sb_orfa_{chave}",
@@ -861,6 +869,17 @@ def _renderizar_admin():
         st.error("Não foi possível carregar o painel administrativo. Consulte o log do sistema.")
 
 
+def _paginas_igreja(igreja):
+    """Paginas do login da igreja. A sede de um ministerio ganha o Painel do Ministerio."""
+    paginas = dict(PAGINAS_IGREJA)
+    try:
+        if _repository().ministerio_da_sede(igreja.get("slug", "")):
+            paginas.update(PAGINA_MINISTERIO)
+    except Exception:
+        LOGGER.exception("Falha ao verificar se a igreja e sede de ministerio.")
+    return paginas
+
+
 def _renderizar_igreja():
     igreja = st.session_state.get("igreja", {})
     if not isinstance(igreja, dict) or not igreja.get("slug"):
@@ -868,12 +887,13 @@ def _renderizar_igreja():
         if st.button("Voltar ao login"):
             _auth().logout()
         return
+    paginas = _paginas_igreja(igreja)
     pagina = st.session_state.get("pagina", "home")
-    if pagina not in PAGINAS_IGREJA:
+    if pagina not in paginas:
         pagina = "home"
         st.session_state["pagina"] = pagina
-    _sidebar_igreja(pagina, igreja)
-    _, caminho_modulo = PAGINAS_IGREJA[pagina]
+    _sidebar_igreja(pagina, igreja, paginas)
+    _, caminho_modulo = paginas[pagina]
     _renderizar_modulo(caminho_modulo, pagina)
 
 
