@@ -704,13 +704,20 @@ def render():
                 "não foi configurada no st.secrets."
             )
 
-    aba_hoje, aba_semana, aba_mes, aba_cal, aba_envio = st.tabs([
+    aba_hoje, aba_semana, aba_mes, aba_cal, aba_evolution, aba_envio = st.tabs([
         "Hoje",
         "Semana",
         "Mes",
         "📅 Calendário",
-        "📲 Envio WhatsApp",
+        "📲 Parabéns automáticos",
+        "WhatsApp Meta (antigo)",
     ])
+
+    # ── ABA: PARABÉNS AUTOMÁTICOS (Evolution API) ────────────────────────
+    with aba_evolution:
+        from modules import aniversariantes_whatsapp
+
+        aniversariantes_whatsapp.render(slug, nome_igreja)
 
     # ── ABA: HOJE ────────────────────────────────────────────────────────
     with aba_hoje:
