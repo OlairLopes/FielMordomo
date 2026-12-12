@@ -120,6 +120,7 @@ def _membros_opcoes(slug):
 
 CONFIG_PASTOR_AUXILIAR = {
     "campo_id": "id_pastor_auxiliar",
+    "tipo_login": "pastor_auxiliar",
     "titulo": "Pastores auxiliares",
     "descricao": (
         "Cadastre acessos restritos para pastor auxiliar. A senha deve possuir "
@@ -147,6 +148,7 @@ CONFIG_PASTOR_AUXILIAR = {
 
 CONFIG_SECRETARIO_GERAL = {
     "campo_id": "id_secretario_geral",
+    "tipo_login": "secretario_geral",
     "titulo": "Secretarios gerais",
     "descricao": (
         "Cadastre acessos restritos para Secretaria Geral. Este perfil acessa "
@@ -174,6 +176,7 @@ CONFIG_SECRETARIO_GERAL = {
 
 CONFIG_RECEPCAO = {
     "campo_id": "id_recepcao",
+    "tipo_login": "recepcao",
     "titulo": "Recepção",
     "descricao": (
         "Diáconos, diaconisas, auxiliares e cooperadoras ativos são incluídos "
@@ -281,7 +284,7 @@ def _render_secao_acesso_restrito(slug, op_membros, df_membros, config):
                             situacao="Ativo",
                             observacoes=observacoes,
                         )
-                        st.success(config["sucesso_cadastrar"])
+                        st.toast(config["sucesso_cadastrar"])
                         st.rerun()
                 except Exception as exc:
                     logging.exception("minha_conta._render_secao_acesso_restrito: erro tratado")
@@ -314,7 +317,10 @@ def _render_secao_acesso_restrito(slug, op_membros, df_membros, config):
                     config["rotulo_nova_credencial"],
                     type="password",
                     max_chars=config["credencial_max_chars"],
-                    help="Deixe em branco para manter a senha atual.",
+                    help=(
+                        "Deixe em branco para manter a senha atual. "
+                        + (config["credencial_help_novo"] or "")
+                    ).strip(),
                 )
                 situacao = c4.selectbox(
                     "Situação",
@@ -329,11 +335,17 @@ def _render_secao_acesso_restrito(slug, op_membros, df_membros, config):
                 )
                 if st.form_submit_button(config["submit_editar"], type="primary"):
                     try:
+                        if nova_senha:
+                            # Troca a senha e libera o bloqueio por tentativas erradas;
+                            # sem isso a senha nova so funcionava depois de 15 minutos.
+                            redefinir_senha_acesso_usuario(
+                                slug, config["tipo_login"], id_registro, nova_senha
+                            )
                         config["salvar"](
                             slug,
                             nome,
                             usuario,
-                            nova_senha,
+                            "",
                             id_cadastro=row.get("id_cadastro"),
                             telefone=telefone,
                             email=email,
@@ -341,14 +353,14 @@ def _render_secao_acesso_restrito(slug, op_membros, df_membros, config):
                             observacoes=observacoes,
                             **{campo_id: id_registro},
                         )
-                        st.success(config["sucesso_editar"])
+                        st.toast(config["sucesso_editar"])
                         st.rerun()
                     except Exception as exc:
                         logging.exception("minha_conta._render_secao_acesso_restrito: erro tratado")
                         st.error(str(exc))
             if st.button(config["botao_inativar"], key=f"{campo_id}_inativar_{id_registro}"):
                 config["inativar"](slug, id_registro)
-                st.success(config["sucesso_inativar"])
+                st.toast(config["sucesso_inativar"])
                 st.rerun()
     elif registros is not None:
         st.info(config["vazio"])
