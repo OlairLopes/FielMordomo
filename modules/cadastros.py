@@ -17,7 +17,8 @@ from data.repository import (
     aprovar_pre_cadastro_membro, atualizar_status_pre_cadastro,
     listar_pre_cadastros_membros, obter_logo_igreja,
     consentimento_ativo, registrar_consentimento, revogar_consentimento,
-    TEXTO_TERMO_BIOMETRIA, VERSAO_TERMO_BIOMETRIA,
+    VERSAO_TERMO_BIOMETRIA, dados_igreja_termo, pendencias_dados_igreja_termo,
+    termo_biometria_markdown, termo_biometria_pdf,
 )
 from utils.helpers import confirmar_exclusao, slug_da_sessao, solicitar_autorizacao
 from utils.planos import obter_plano, pode_cadastrar_membro, proximo_plano
@@ -722,21 +723,39 @@ def modal_excluir_cadastro(slug, sel):
 # navegacao "registro anterior/proximo", estilo ficha de cadastro.
 # ═══════════════════════════════════════════════════════════════════════
 
-def _renderizar_biometria_membro(slug, id_cadastro, somente_leitura):
-    """Aba de consentimento para reconhecimento facial na entrada (etapa 1).
+def _renderizar_biometria_membro(slug, registro, somente_leitura):
+    """Aba do termo de consentimento para reconhecimento facial na entrada.
     Registra o aceite do termo; nenhum dado facial e coletado aqui."""
+    id_cadastro = int(_val(registro, "id_cadastro"))
     st.caption(
-        "Consentimento para reconhecimento facial na entrada da igreja. "
-        "Sem este consentimento, a presença é registrada por QR code ou WhatsApp."
+        "Termo de ciência e consentimento para captação de imagens e reconhecimento facial "
+        "na entrada da igreja. Sem a autorização, a presença é registrada por QR code ou WhatsApp."
     )
     ativo = consentimento_ativo(slug, id_cadastro)
     if ativo:
-        st.success("Consentimento ativo.")
+        st.success("Consentimento ativo: o membro AUTORIZOU o tratamento dos dados biométricos faciais.")
     else:
         st.info("Sem consentimento ativo.")
 
+    igreja = st.session_state.get("igreja", {})
+    igreja_nome = (igreja.get("nome", "") if isinstance(igreja, dict) else "") or slug
+    dados = dados_igreja_termo(slug)
+    pendencias = pendencias_dados_igreja_termo(dados)
+    titular = {
+        "nome": _val(registro, "nome"),
+        "cpf": _formatar_cpf(_val(registro, "cpf")),
+        "telefone": _formatar_tel(_val(registro, "telefone")),
+    }
+
     with st.expander("Ver termo de consentimento", expanded=not ativo and not somente_leitura):
-        st.markdown(TEXTO_TERMO_BIOMETRIA)
+        st.markdown(termo_biometria_markdown(igreja_nome, dados, titular))
+    st.download_button(
+        "Baixar termo para assinatura (PDF)",
+        data=termo_biometria_pdf(igreja_nome, dados, titular),
+        file_name=f"termo_biometria_{id_cadastro}.pdf",
+        mime="application/pdf",
+        key=f"bio_pdf_{slug}_{id_cadastro}",
+    )
 
     if somente_leitura:
         if _pode_editar_cadastros():
@@ -760,21 +779,41 @@ def _renderizar_biometria_membro(slug, id_cadastro, somente_leitura):
             "O termo ainda é provisório e aguarda revisão jurídica. "
             "O registro de consentimento fica desabilitado até a versão aprovada."
         )
+    if pendencias:
+        st.warning(
+            "O termo busca os dados da instituição no cadastro da igreja. Complete em "
+            "**Minha Conta → Dados da igreja** antes de registrar consentimentos. Falta: "
+            + ", ".join(pendencias) + "."
+        )
+    bloqueado = provisorio or bool(pendencias)
+
+    escolha = st.radio(
+        "Manifestação do membro (item 7 do termo)",
+        ["AUTORIZO", "NÃO AUTORIZO"],
+        index=None,
+        horizontal=True,
+        key=f"bio_escolha_{slug}_{id_cadastro}",
+        disabled=bloqueado,
+    )
+    if escolha == "NÃO AUTORIZO":
+        st.info(
+            "Nada é registrado. Guarde a via assinada com a opção NÃO AUTORIZO; "
+            "a presença deste membro segue por QR code ou WhatsApp."
+        )
+        return
     confirmou = st.checkbox(
-        "Confirmo que o membro leu o termo e aceitou",
+        "Confirmo que o membro leu o termo, marcou AUTORIZO e assinou a via impressa",
         key=f"bio_confirma_{slug}_{id_cadastro}",
-        disabled=provisorio,
+        disabled=bloqueado or escolha != "AUTORIZO",
     )
     if st.button(
         "Registrar consentimento",
         type="primary",
-        disabled=provisorio or not confirmou,
+        disabled=bloqueado or escolha != "AUTORIZO" or not confirmou,
         key=f"bio_registrar_{slug}_{id_cadastro}",
     ):
-        igreja = st.session_state.get("igreja", {})
-        responsavel = igreja.get("nome", "") if isinstance(igreja, dict) else ""
         try:
-            registrar_consentimento(slug, id_cadastro, registrado_por=responsavel)
+            registrar_consentimento(slug, id_cadastro, registrado_por=igreja_nome)
         except ValueError as ex:
             st.error(str(ex))
         else:
@@ -977,7 +1016,7 @@ def _ficha_cadastro(slug, plano, p_info, congregacao_fixa, bloqueado, limite, re
             if novo or id_atual is None:
                 st.info("Salve o cadastro primeiro para registrar o consentimento do membro.")
             else:
-                _renderizar_biometria_membro(slug, id_atual, somente_leitura)
+                _renderizar_biometria_membro(slug, registro, somente_leitura)
 
     if somente_leitura:
         return
