@@ -8,7 +8,7 @@ igrejas sem ministerio proprio: nao tem sede nem plano, porque reune igrejas
 que nao tem relacao entre si.
 """
 from data import repo_base as _base
-from data.repo_base import _conn, _garantir_ministerio_padrao
+from data.repo_base import _conn, _garantir_ministerio_padrao, sanitizar
 from utils.planos import PLANOS
 
 
@@ -91,3 +91,21 @@ def desvincular_igreja_ministerio(igreja_id):
                VALUES (?, ?, 'congregacao')""",
             (int(padrao["id"]), int(igreja_id)),
         )
+
+
+def renomear_ministerio(ministerio_id, nome):
+    """Troca o nome exibido do ministerio. O slug (identificador) nao muda."""
+    nome = sanitizar(nome)
+    if not nome:
+        raise ValueError("Informe o nome do ministério.")
+    with _conn(_base.MASTER_DB) as conn:
+        if not conn.execute("SELECT 1 FROM ministerios WHERE id=?", (int(ministerio_id),)).fetchone():
+            raise ValueError("Ministério não encontrado.")
+        repetido = conn.execute(
+            "SELECT 1 FROM ministerios WHERE lower(nome)=lower(?) AND id<>?",
+            (nome, int(ministerio_id)),
+        ).fetchone()
+        if repetido:
+            raise ValueError("Já existe um ministério com esse nome.")
+        conn.execute("UPDATE ministerios SET nome=? WHERE id=?", (nome, int(ministerio_id)))
+    return nome

@@ -21,6 +21,7 @@ from data.repository import (
 from utils.helpers import cabecalho_modulo, confirmar_exclusao
 from admin.dashboard_geral import render_dashboard_geral
 from admin.ministerios import render_ministerios
+from utils.planos import PLANOS as DEF_PLANOS, definir_preco_plano, formatar_preco, preco_mensal
 
 PLANOS = ["basico", "profissional", "premium"]
 
@@ -29,9 +30,9 @@ def render():
     cabecalho_modulo("Painel do Administrador")
     st.caption("Gerenciamento de igrejas e planos")
 
-    aba1, aba2, aba_min, aba3, aba4, aba5, aba6, aba7 = st.tabs([
-        "Igrejas", "Nova igreja", "Ministérios", "Logos", "Subcategorias", "Backup", "Configurações",
-        "📊 Dashboard Geral"
+    aba1, aba2, aba_min, aba_planos, aba3, aba4, aba5, aba6, aba7 = st.tabs([
+        "Igrejas", "Nova igreja", "Ministérios", "Planos", "Logos", "Subcategorias", "Backup",
+        "Configurações", "📊 Dashboard Geral"
     ])
 
     with aba1:
@@ -40,6 +41,8 @@ def render():
         _criar_igreja()
     with aba_min:
         render_ministerios()
+    with aba_planos:
+        _precos_planos()
     with aba3:
         _gerenciar_logos()
     with aba4:
@@ -50,6 +53,43 @@ def render():
         _configuracoes()
     with aba7:
         render_dashboard_geral()
+
+
+def _precos_planos():
+    st.subheader("Preços dos planos")
+    st.caption(
+        "O preço aparece para as igrejas no Início e em Minha Conta. "
+        "Mudar o preço não troca o plano de nenhuma igreja."
+    )
+    with st.form("form_precos_planos"):
+        novos = {}
+        colunas = st.columns(len(DEF_PLANOS))
+        for coluna, (slug, plano) in zip(colunas, DEF_PLANOS.items()):
+            with coluna:
+                limite = plano["limite_membros"]
+                st.markdown(f"**{plano['nome']}**")
+                st.caption(f"Até {limite} membros" if limite else "Membros ilimitados")
+                novos[slug] = st.number_input(
+                    "Preço mensal (R$)", min_value=0.0, max_value=100000.0, step=1.0,
+                    format="%.2f", value=float(preco_mensal(slug)), key=f"preco_plano_{slug}",
+                )
+                st.caption(f"Padrão: {formatar_preco(plano['preco_mensal'])}")
+        salvar = st.form_submit_button("Salvar preços", type="primary")
+    if salvar:
+        try:
+            for slug, valor in novos.items():
+                definir_preco_plano(slug, valor)
+        except Exception:
+            logging.getLogger(__name__).exception("Falha ao salvar precos dos planos.")
+            st.error("Não foi possível salvar os preços.")
+        else:
+            st.toast("Preços dos planos atualizados!")
+            st.rerun()
+    if st.button("Voltar aos preços padrão", key="precos_planos_padrao"):
+        for slug in DEF_PLANOS:
+            definir_preco_plano(slug, None)
+        st.toast("Preços padrão restaurados.")
+        st.rerun()
 
 
 def _listar_igrejas():
