@@ -6,9 +6,10 @@ import streamlit as st
 from data import repo_base
 from data.repository import (
     criar_ministerio, definir_plano_ministerio, desvincular_igreja_ministerio,
-    listar_igrejas, listar_igrejas_ministerio, listar_ministerios, vincular_igreja_ministerio,
+    listar_igrejas, listar_igrejas_ministerio, listar_ministerios, renomear_ministerio,
+    vincular_igreja_ministerio,
 )
-from utils.planos import PLANOS
+from utils.planos import PLANOS, obter_plano
 
 LOGGER = logging.getLogger(__name__)
 SEM_PLANO = "(cada igreja usa o próprio plano)"
@@ -32,6 +33,27 @@ def _novo_ministerio():
                 st.rerun()
 
 
+def _renomear(ministerio):
+    with st.expander("✏️ Editar nome do ministério"):
+        with st.form(f"form_renomear_min_{ministerio['id']}"):
+            nome = st.text_input("Nome do ministério", value=str(ministerio.get("nome") or ""),
+                                 max_chars=120)
+            salvar = st.form_submit_button("Salvar nome", type="primary")
+        st.caption(f"O identificador ({ministerio['slug']}) não muda: os vínculos e logins seguem iguais.")
+        if salvar:
+            try:
+                novo = renomear_ministerio(int(ministerio["id"]), nome)
+            except ValueError as ex:
+                st.error(str(ex))
+            except Exception:
+                LOGGER.exception("Falha ao renomear ministerio.")
+                st.error("Não foi possível renomear o ministério.")
+            else:
+                st.session_state.pop("admin_ministerio_sel", None)
+                st.toast(f"Ministério renomeado para {novo}.")
+                st.rerun()
+
+
 def _plano_do_ministerio(ministerio):
     st.markdown("**Plano do ministério**")
     st.caption(
@@ -44,7 +66,7 @@ def _plano_do_ministerio(ministerio):
         "Plano",
         opcoes,
         index=opcoes.index(atual) if atual in opcoes else 0,
-        format_func=lambda p: p if p == SEM_PLANO else f"{PLANOS[p]['nome']} ({PLANOS[p]['preco']})",
+        format_func=lambda p: p if p == SEM_PLANO else f"{obter_plano(p)['nome']} ({obter_plano(p)['preco']})",
         key=f"plano_min_{ministerio['id']}",
     )
     if st.button("Salvar plano", key=f"salvar_plano_min_{ministerio['id']}"):
@@ -134,6 +156,8 @@ def render_ministerios():
             "O Ministério Principal reúne as igrejas sem ministério próprio. "
             "Ele não tem sede nem plano: crie um ministério para agrupar sede e congregações."
         )
+
+    _renomear(ministerio)
 
     igrejas_min = listar_igrejas_ministerio(int(ministerio["id"]), incluir_inativas=True)
     if igrejas_min.empty:

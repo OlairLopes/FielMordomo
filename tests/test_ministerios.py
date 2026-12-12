@@ -207,3 +207,23 @@ def test_aba_ministerios_do_admin_renderiza(minacu):
     at.selectbox(key="admin_ministerio_sel").select(principal).run()
     assert not at.exception, at.exception
     assert any("não tem sede nem plano" in i.value for i in at.info)
+
+
+def test_renomear_ministerio_mantem_slug_e_vinculos(minacu):
+    novo = repo.renomear_ministerio(minacu["id"], "  AD Minaçu - Sede Campo  ")
+    assert novo == "AD Minaçu - Sede Campo"
+    mins = repo.listar_ministerios()
+    linha = mins[mins["id"] == minacu["id"]].iloc[0]
+    assert linha["nome"] == "AD Minaçu - Sede Campo"
+    assert linha["slug"] == "assembleia-de-deus-minacu"
+    assert repo.ministerio_da_sede("ad-minacu-sede")["nome"] == "AD Minaçu - Sede Campo"
+
+
+def test_renomear_ministerio_recusa_vazio_e_repetido(minacu):
+    repo.criar_ministerio("Outro Ministerio")
+    with pytest.raises(ValueError):
+        repo.renomear_ministerio(minacu["id"], "   ")
+    with pytest.raises(ValueError):
+        repo.renomear_ministerio(minacu["id"], "outro ministerio")
+    with pytest.raises(ValueError):
+        repo.renomear_ministerio(99999, "Qualquer")
