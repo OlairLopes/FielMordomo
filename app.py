@@ -45,4 +45,11 @@ try:
 except Exception:  # nunca derrubar o sistema por causa da API
     _LOGGER.exception("API /v1 nao carregada; o sistema sobe sem ela.")
 
+try:  # parabens de aniversario por WhatsApp (Evolution): so sobe se EVOLUTION_* estiver configurado
+    from utils import agendador_aniversarios
+
+    agendador_aniversarios.iniciar()
+except Exception:
+    _LOGGER.exception("Agendador de aniversarios nao iniciado; o sistema sobe assim mesmo.")
+
 app = st.App("sistema.py", middleware=_middleware)
