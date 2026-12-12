@@ -19,6 +19,7 @@ from data.repository import (
     listar_recepcao_usuarios,
     listar_secretarios_gerais,
     listar_subcategorias_despesa,
+    obter_cadastro_igreja,
     obter_config_igreja,
     obter_permissoes_usuario,
     redefinir_senha_acesso_usuario,
@@ -26,10 +27,12 @@ from data.repository import (
     salvar_permissoes_usuario,
     salvar_recepcao_usuario,
     salvar_secretario_geral,
+    salvar_cadastro_igreja,
     salvar_config_igreja,
     senha_pastoral_configurada,
     validar_nova_senha,
 )
+from data.models import limpar_documento, validar_cnpj
 from utils.helpers import slug_da_sessao
 from utils.planos import obter_plano
 from utils.helpers import cabecalho_modulo
@@ -440,6 +443,80 @@ def _render_controle_acessos(slug):
                 )
 
 
+def _formatar_cnpj(cnpj):
+    d = limpar_documento(cnpj)
+    if len(d) == 14:
+        return f"{d[:2]}.{d[2:5]}.{d[5:8]}/{d[8:12]}-{d[12:]}"
+    return str(cnpj or "").strip()
+
+
+def _render_cadastro_institucional(slug):
+    """CNPJ, endereco, contatos e responsavel legal da igreja. Usados no termo
+    de consentimento da biometria facial e em outros documentos."""
+    st.markdown("**Dados institucionais**")
+    st.caption(
+        "Usados no termo de consentimento da biometria facial: identificação da igreja, "
+        "responsável pela instituição e canal de atendimento LGPD."
+    )
+    try:
+        atual = obter_cadastro_igreja(slug)
+        opcoes, _ = _membros_opcoes(slug)
+    except Exception:
+        LOGGER.exception("Nao foi possivel carregar o cadastro institucional da igreja.")
+        st.error("Não foi possível carregar os dados institucionais. Tente novamente.")
+        return
+
+    nenhum = "— selecione o membro —"
+    rotulos = [nenhum] + list(opcoes)
+    id_atual = str(atual.get("responsavel_legal_id") or "")
+    idx = next((i for i, r in enumerate(rotulos) if r != nenhum and str(opcoes[r]) == id_atual), 0)
+    if id_atual and idx == 0 and atual.get("responsavel_legal_nome"):
+        st.warning(
+            f"O responsável legal salvo ({atual['responsavel_legal_nome']}) não está mais ativo "
+            "como membro. Selecione outro."
+        )
+
+    with st.form("form_cadastro_institucional"):
+        c1, c2 = st.columns(2)
+        cnpj = c1.text_input("CNPJ", value=atual.get("igreja_cnpj", ""), max_chars=18)
+        telefone = c2.text_input("Telefone", value=atual.get("igreja_telefone", ""), max_chars=20)
+        endereco = st.text_input(
+            "Endereço", value=atual.get("igreja_endereco", ""), max_chars=200,
+            placeholder="Rua, número, bairro, cidade - UF, CEP",
+        )
+        email = st.text_input("E-mail de contato (canal LGPD)", value=atual.get("igreja_email", ""),
+                              max_chars=120)
+        r1, r2 = st.columns(2)
+        responsavel = r1.selectbox("Responsável legal", rotulos, index=idx,
+                                   help="O nome vem da ficha do membro em Membros.")
+        cargo = r2.text_input(
+            "Cargo do responsável legal", value=atual.get("responsavel_legal_cargo", ""),
+            max_chars=60, placeholder="Ex.: Pastor presidente",
+            help="Se ficar em branco, usa a função da ficha do membro.",
+        )
+        if st.form_submit_button("Salvar dados institucionais"):
+            if cnpj.strip() and not validar_cnpj(cnpj):
+                st.error("CNPJ inválido.")
+            elif email.strip() and "@" not in email:
+                st.error("E-mail inválido.")
+            else:
+                try:
+                    salvar_cadastro_igreja(slug, {
+                        "igreja_cnpj": _formatar_cnpj(cnpj),
+                        "igreja_endereco": endereco,
+                        "igreja_telefone": telefone,
+                        "igreja_email": email,
+                        "responsavel_legal_id": "" if responsavel == nenhum else str(opcoes[responsavel]),
+                        "responsavel_legal_cargo": cargo,
+                    })
+                except Exception:
+                    LOGGER.exception("Nao foi possivel salvar o cadastro institucional.")
+                    st.error("Não foi possível salvar. Tente novamente.")
+                else:
+                    st.toast("Dados institucionais salvos!")
+                    st.rerun()
+
+
 def render():
     cabecalho_modulo("Minha Conta")
 
@@ -470,6 +547,8 @@ def render():
     st.caption(
         "Para alterar nome, e-mail ou plano, entre em contato com o administrador do sistema."
     )
+
+    _render_cadastro_institucional(slug)
 
     st.divider()
     st.markdown("### Configurações da igreja")

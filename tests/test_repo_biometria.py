@@ -94,3 +94,52 @@ def test_consentimento_e_isolado_por_membro(tenant):
     )
     repo.registrar_consentimento(slug, id_cadastro)
     assert repo.consentimento_ativo(slug, outro) is False
+
+
+# ── Termo de consentimento (modelo da igreja) ────────────────────────────
+
+def test_termo_nao_esta_em_rascunho():
+    assert not VERSAO_TERMO_BIOMETRIA.startswith("rascunho")
+
+
+def test_termo_busca_dados_no_cadastro_da_igreja_e_do_responsavel(tenant):
+    from data.repo_biometria import dados_igreja_termo, pendencias_dados_igreja_termo
+    slug, id_membro = tenant
+    assert len(pendencias_dados_igreja_termo(dados_igreja_termo(slug))) == 5
+
+    pastor = repo.inserir_cadastro(slug, Cadastro(
+        nome="Pr. Joao Silva", tipo_cadastro="Membro", situacao="Ativo",
+        cpf="11144477735", funcao="Pastor",
+    ))
+    repo.salvar_cadastro_igreja(slug, {
+        "igreja_cnpj": "12.345.678/0001-90",
+        "igreja_endereco": "Rua A, 10",
+        "igreja_telefone": "(11) 99999-0000",
+        "responsavel_legal_id": str(pastor),
+    })
+    dados = dados_igreja_termo(slug)
+    assert dados["cnpj"] == "12.345.678/0001-90"
+    assert dados["responsavel_nome"] == "Pr. Joao Silva"  # vem da ficha do membro
+    assert dados["responsavel_cargo"] == "Pastor"          # sem cargo, usa a funcao da ficha
+    assert dados["lgpd_telefone"] == "(11) 99999-0000"
+    assert pendencias_dados_igreja_termo(dados) == []      # e-mail OU telefone basta
+
+    repo.salvar_cadastro_igreja(slug, {**repo.obter_cadastro_igreja(slug),
+                                       "responsavel_legal_cargo": "Pastor presidente"})
+    assert dados_igreja_termo(slug)["responsavel_cargo"] == "Pastor presidente"
+
+
+def test_termo_preenche_igreja_e_titular_e_deixa_branco_o_que_falta():
+    from data.repo_biometria import LINHA_EM_BRANCO, montar_termo_biometria, termo_biometria_pdf
+    secoes = dict(montar_termo_biometria(
+        "Igreja X", {"cnpj": "12.345.678/0001-90"},
+        {"nome": "Maria", "cpf": "529.982.247-25"},
+    ))
+    assert "Nome da Igreja: Igreja X" in secoes["1. IDENTIFICAÇÃO DA INSTITUIÇÃO"]
+    assert "CNPJ: 12.345.678/0001-90" in secoes["1. IDENTIFICAÇÃO DA INSTITUIÇÃO"]
+    assert f"Endereço: {LINHA_EM_BRANCO}" in secoes["1. IDENTIFICAÇÃO DA INSTITUIÇÃO"]
+    assert "Nome completo: Maria" in secoes["8. IDENTIFICAÇÃO DO TITULAR"]
+    assert f"Telefone: {LINHA_EM_BRANCO}" in secoes["8. IDENTIFICAÇÃO DO TITULAR"]
+    assert any("NÃO AUTORIZO" in l for l in secoes["7. MANIFESTAÇÃO DE CONSENTIMENTO"])
+    assert len(secoes) == 11
+    assert termo_biometria_pdf("Igreja X", {}, {}).startswith(b"%PDF")

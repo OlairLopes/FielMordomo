@@ -1942,6 +1942,42 @@ def salvar_config_igreja(slug: str, chave: str, valor: str):
         )
 
 
+
+# Cadastro institucional da igreja (Minha Conta > Dados da igreja), em config_igreja.
+# O responsavel legal e um membro: guarda-se o id_cadastro e o nome vem da ficha.
+CAMPOS_CADASTRO_IGREJA = (
+    ("igreja_cnpj", "CNPJ"),
+    ("igreja_endereco", "Endereço"),
+    ("igreja_telefone", "Telefone"),
+    ("igreja_email", "E-mail de contato"),
+    ("responsavel_legal_id", "Responsável legal"),
+    ("responsavel_legal_cargo", "Cargo do responsável legal"),
+)
+
+
+def obter_cadastro_igreja(slug: str) -> dict:
+    """Dados institucionais da igreja, mais nome e funcao do responsavel legal
+    tirados da ficha do membro (chaves responsavel_legal_nome e
+    responsavel_legal_funcao)."""
+    dados = {chave: obter_config_igreja(slug, chave, "") for chave, _ in CAMPOS_CADASTRO_IGREJA}
+    dados["responsavel_legal_nome"] = ""
+    dados["responsavel_legal_funcao"] = ""
+    id_resp = str(dados.get("responsavel_legal_id") or "").strip()
+    if id_resp.isdigit():
+        with _conn(_tenant_db(slug)) as conn:
+            row = conn.execute(
+                "SELECT nome, funcao FROM cadastros WHERE id_cadastro=?", (int(id_resp),)
+            ).fetchone()
+        if row:
+            dados["responsavel_legal_nome"] = str(row["nome"] or "").strip()
+            dados["responsavel_legal_funcao"] = str(row["funcao"] or "").strip()
+    return dados
+
+
+def salvar_cadastro_igreja(slug: str, dados: dict):
+    for chave, _ in CAMPOS_CADASTRO_IGREJA:
+        salvar_config_igreja(slug, chave, str(dados.get(chave, "") or "").strip())
+
 CHAVE_SENHA_PASTORAL = "senha_pastoral_hash"
 
 
