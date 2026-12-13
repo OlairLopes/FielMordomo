@@ -53,7 +53,7 @@ MODULOS_LIBERAVEIS = {
     "eventos": "Agenda",
     "visitantes": "Visitantes",
     "pedidos_oracao": "Pedidos de Oração",
-    "contribuicoes": "Contribuições",
+    "contribuicoes": "Conferência de contribuições",
     "documentos": "Documentos",
     "aniversariantes": "Aniversários",
 }
@@ -561,6 +561,11 @@ def render():
     )
 
     _render_cadastro_institucional(slug)
+
+    st.divider()
+    st.markdown("### Contribuições online")
+    from modules import contribuicao_online
+    contribuicao_online.render_config_pix(slug)
 
     st.divider()
     st.markdown("### Configurações da igreja")

@@ -64,7 +64,7 @@ PAGINAS_IGREJA = {
     "visitantes": ("Visitantes", "modules.visitantes"),
     "pedidos_oracao": ("Pedidos de Oração", "modules.pedidos_oracao"),
     "tesoureiros": ("Tesoureiros", "modules.tesoureiros"),
-    "contribuicoes": ("Contribuições", "modules.contribuicao_online"),
+    "contribuicoes": ("Conferência de contribuições", "modules.contribuicao_online"),
     "documentos": ("Documentos", "modules.documentos_membro"),
     "aniversariantes": ("Aniversários", "modules.aniversariantes"),
     "backup": ("Backup", "modules.backup"),
@@ -77,7 +77,7 @@ PAGINA_MINISTERIO = {
 }
 PAGINAS_TESOUREIRO = {
     "lancamentos": ("Lançamentos", "modules.lancamentos"),
-    "contribuicoes": ("Contribuições", "modules.contribuicao_online"),
+    "contribuicoes": ("Conferência de contribuições", "modules.contribuicao_online"),
     "cadastros": ("Membros", "modules.cadastros"),
     "relatorios": ("Relatórios", "modules.relatorios"),
 }
