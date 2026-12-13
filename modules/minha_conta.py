@@ -208,14 +208,15 @@ CONFIG_RECEPCAO = {
 }
 
 
-def _render_secao_acesso_restrito(slug, op_membros, df_membros, config):
+def _render_secao_acesso_restrito(slug, op_membros, df_membros, config, divisor=True):
     """Renderiza uma secao de acesso restrito (cadastrar/editar/inativar),
     parametrizada por perfil (pastor auxiliar, secretario geral, recepcao).
     As tres secoes eram praticamente identicas; aqui o texto e o
     comportamento visivel de cada uma sao preservados via `config`."""
     campo_id = config["campo_id"]
 
-    st.divider()
+    if divisor:
+        st.divider()
     st.markdown(f"### {config['titulo']}")
     st.caption(config["descricao"])
 
@@ -539,6 +540,24 @@ def render():
         st.error("Sessão inválida. Faça login novamente.")
         return
 
+    abas = st.tabs([
+        "🏛️ Igreja", "💠 Contribuições", "⚙️ Configurações",
+        "🧾 Despesas", "👥 Usuários e acessos", "🔒 Senhas",
+    ])
+    secoes = [
+        lambda: _aba_igreja(slug, igreja),
+        lambda: _aba_contribuicoes(slug),
+        lambda: _aba_configuracoes(slug),
+        lambda: _aba_despesas(slug),
+        lambda: _aba_acessos(slug),
+        lambda: _aba_senhas(slug),
+    ]
+    for aba, secao in zip(abas, secoes):
+        with aba:
+            secao()
+
+
+def _aba_igreja(slug, igreja):
     st.markdown("### Dados da igreja")
 
     col1, col2 = st.columns(2)
@@ -562,12 +581,14 @@ def render():
 
     _render_cadastro_institucional(slug)
 
-    st.divider()
+
+def _aba_contribuicoes(slug):
     st.markdown("### Contribuições online")
     from modules import contribuicao_online
     contribuicao_online.render_config_pix(slug)
 
-    st.divider()
+
+def _aba_configuracoes(slug):
     st.markdown("### Configurações da igreja")
     st.caption("Personalize critérios usados nos relatórios, dashboard e comprovantes.")
 
@@ -756,7 +777,8 @@ Pedido:
                     st.toast("Configurações salvas!")
                     st.rerun()
 
-    st.divider()
+
+def _aba_despesas(slug):
     st.markdown("### Subcategorias de despesas")
     st.caption(
         "Cadastre as classificações usadas nos lançamentos de saída. "
@@ -828,7 +850,23 @@ Pedido:
                         st.toast("Subcategoria excluída.")
                         st.rerun()
 
-    st.divider()
+
+def _aba_acessos(slug):
+    try:
+        op_membros, df_membros = _membros_opcoes(slug)
+    except Exception:
+        LOGGER.exception("Nao foi possivel carregar os membros ativos.")
+        op_membros, df_membros = {}, None
+        st.error("Não foi possível carregar os membros ativos.")
+
+    _render_secao_acesso_restrito(slug, op_membros, df_membros, CONFIG_PASTOR_AUXILIAR, divisor=False)
+    _render_secao_acesso_restrito(slug, op_membros, df_membros, CONFIG_SECRETARIO_GERAL)
+    _render_secao_acesso_restrito(slug, op_membros, df_membros, CONFIG_RECEPCAO)
+
+    _render_controle_acessos(slug)
+
+
+def _aba_senhas(slug):
     st.markdown("### Senha do acompanhamento pastoral")
     st.caption(
         "Cadastre uma senha exclusiva para proteger os dados individuais de contribuição. "
@@ -892,19 +930,6 @@ Pedido:
                         st.rerun()
                     else:
                         st.error("Senha principal incorreta.")
-
-    try:
-        op_membros, df_membros = _membros_opcoes(slug)
-    except Exception:
-        LOGGER.exception("Nao foi possivel carregar os membros ativos.")
-        op_membros, df_membros = {}, None
-        st.error("Não foi possível carregar os membros ativos.")
-
-    _render_secao_acesso_restrito(slug, op_membros, df_membros, CONFIG_PASTOR_AUXILIAR)
-    _render_secao_acesso_restrito(slug, op_membros, df_membros, CONFIG_SECRETARIO_GERAL)
-    _render_secao_acesso_restrito(slug, op_membros, df_membros, CONFIG_RECEPCAO)
-
-    _render_controle_acessos(slug)
 
     st.divider()
     st.markdown("### Alterar senha principal")

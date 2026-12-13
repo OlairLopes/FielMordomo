@@ -51,3 +51,26 @@ def test_minha_conta_mostra_contribuicoes_online(tmp_path):
     assert "Chave Pix" in [i.label for i in at.text_input]
     # a conferencia das pendentes nao aparece em Minha Conta
     assert not any("Pendentes de conferência" in t for t in textos)
+
+
+def test_minha_conta_organizada_em_abas(tmp_path):
+    dados = tmp_path / "dados"
+    for pasta in (dados, dados / "tenants", dados / "logos", dados / "backups"):
+        pasta.mkdir(parents=True, exist_ok=True)
+    script = tmp_path / "app_abas.py"
+    script.write_text(f"DADOS = {str(dados)!r}\n" + SCRIPT, encoding="utf-8")
+
+    at = AppTest.from_file(str(script), default_timeout=60).run()
+    assert not at.exception
+    assert [a.label for a in at.tabs] == [
+        "🏛️ Igreja", "💠 Contribuições", "⚙️ Configurações",
+        "🧾 Despesas", "👥 Usuários e acessos", "🔒 Senhas",
+    ]
+    titulos = {
+        a.label: [m.value for m in a.markdown if m.value.startswith("### ")] for a in at.tabs
+    }
+    assert "### Dados da igreja" in titulos["🏛️ Igreja"]
+    assert "### Contribuições online" in titulos["💠 Contribuições"]
+    assert "### Subcategorias de despesas" in titulos["🧾 Despesas"]
+    assert "### Controle de acessos" in titulos["👥 Usuários e acessos"]
+    assert "### Alterar senha principal" in titulos["🔒 Senhas"]
