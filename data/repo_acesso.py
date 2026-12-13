@@ -7,7 +7,7 @@ from data.repo_base import (
     LOGGER, SITUACOES_ACESSO, TABELAS_ACESSO_USUARIOS, _autenticacao_bloqueada, _conn,
     _contar_membros_ativos_dashboard, _df_detalhes_dashboard, _fazer_backup,
     _garantir_ministerio_padrao, _garantir_tabela_config, _garantir_tabela_permissoes_usuarios,
-    _garantir_tabela_tentativas_login, _garantir_tabelas_acesso_usuarios,
+    _garantir_tabela_tentativas_login, _garantir_tabelas_acesso_usuarios, _limpar_tentativas_login,
     _normalizar_lancamentos_dashboard, _read_sql_query_formatado, _registrar_resultado_login,
     _sincronizar_recepcao_automatica_conn, _tenant_db, _validar_senha_por_tipo_login, _validar_slug,
     _verificar_senha, autenticar_igreja, carregar_cadastros, carregar_lancamentos, hash_senha,
@@ -44,6 +44,37 @@ def listar_acessos_usuarios(slug):
     )
 
 
+def acesso_ainda_ativo(slug, tipo_login, id_usuario=None) -> bool:
+    """Confere se uma sessao aberta continua autorizada: a igreja segue ativa e,
+    para os perfis restritos, o usuario segue com situacao 'Ativo' (mesmo
+    criterio do login). Usado a cada acesso, para que inativar ou bloquear um
+    usuario (ou desativar a igreja) encerre as sessoes ja abertas."""
+    try:
+        slug = _validar_slug(slug)
+    except ValueError:
+        return False
+    if not _base.buscar_igreja_por_slug(slug):
+        return False
+    if tipo_login == "igreja":
+        return True
+    if tipo_login not in TABELAS_ACESSO_USUARIOS:
+        return False
+    try:
+        id_usuario = int(id_usuario)
+    except (TypeError, ValueError):
+        return False
+    db = _tenant_db(slug)
+    if not db.exists():
+        return False
+    tabela, id_col, _ = TABELAS_ACESSO_USUARIOS[tipo_login]
+    with _conn(db) as conn:
+        row = conn.execute(
+            f"SELECT situacao FROM {tabela} WHERE {id_col}=? LIMIT 1",
+            (id_usuario,),
+        ).fetchone()
+    return bool(row) and row["situacao"] == "Ativo"
+
+
 def atualizar_situacao_acesso_usuario(slug, tipo_login, id_usuario, situacao):
     tipo_login = str(tipo_login or "").strip()
     situacao = str(situacao or "").strip()
@@ -63,6 +94,12 @@ def atualizar_situacao_acesso_usuario(slug, tipo_login, id_usuario, situacao):
                 WHERE {id_col}=?""",
             (situacao, int(id_usuario)),
         )
+        if tabela == "recepcao_usuarios":
+            # Decisao do administrador: a sincronizacao automatica nao reverte.
+            conn.execute(
+                "UPDATE recepcao_usuarios SET inativo_automatico=0 WHERE id_recepcao=?",
+                (int(id_usuario),),
+            )
 
 
 def redefinir_senha_acesso_usuario(slug, tipo_login, id_usuario, nova_senha):
@@ -90,11 +127,7 @@ def redefinir_senha_acesso_usuario(slug, tipo_login, id_usuario, nova_senha):
                 "UPDATE igrejas SET senha_hash=? WHERE id=?",
                 (hash_senha(nova_senha), id_igreja),
             )
-            _garantir_tabela_tentativas_login(conn)
-            conn.execute(
-                "DELETE FROM tentativas_login WHERE chave=?",
-                (f"igreja:{row['slug']}",),
-            )
+            _limpar_tentativas_login(conn, f"igreja:{row['slug']}")
         return True
 
     if tipo_login == "admin":
@@ -108,11 +141,7 @@ def redefinir_senha_acesso_usuario(slug, tipo_login, id_usuario, nova_senha):
             )
             if cur.rowcount == 0:
                 raise ValueError("Usuario administrador nao encontrado.")
-            _garantir_tabela_tentativas_login(conn)
-            conn.execute(
-                "DELETE FROM tentativas_login WHERE chave=?",
-                (f"admin:{usuario.lower()}",),
-            )
+            _limpar_tentativas_login(conn, f"admin:{usuario.lower()}")
         return True
 
     if tipo_login not in TABELAS_ACESSO_USUARIOS:
@@ -140,12 +169,11 @@ def redefinir_senha_acesso_usuario(slug, tipo_login, id_usuario, nova_senha):
         )
 
         usuario = str(row["usuario"] or "").strip().lower()
-        _garantir_tabela_tentativas_login(conn)
         chaves = [f"{tipo_login}:{slug}:{usuario}"]
         if tipo_login == "tesoureiro":
             chaves.append(f"tesoureiro:{usuario}")
         for chave in chaves:
-            conn.execute("DELETE FROM tentativas_login WHERE chave=?", (chave,))
+            _limpar_tentativas_login(conn, chave)
 
     return True
 

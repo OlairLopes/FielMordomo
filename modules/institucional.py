@@ -247,7 +247,10 @@ def _render_atualizar_cadastro_publico():
     from data.repository import (
         atualizar_cadastro_publico,
         criar_pre_cadastro_publico,
+        limite_publico_atingido,
         localizar_cadastro_publico,
+        MENSAGEM_LIMITE_PUBLICO,
+        registrar_uso_publico,
         validar_codigo_atualizacao_cadastral,
     )
 
@@ -321,7 +324,12 @@ def _render_atualizar_cadastro_publico():
                 st.error("Informe igreja, código, CPF e data de nascimento.")
             else:
                 slug_limpo = slug.strip().lower()
+                if (limite_publico_atingido("codigo_cadastro", slug_limpo)
+                        or limite_publico_atingido("cpf_publico", slug_limpo)):
+                    st.error(MENSAGEM_LIMITE_PUBLICO)
+                    return
                 if not validar_codigo_atualizacao_cadastral(slug_limpo, codigo):
+                    registrar_uso_publico("codigo_cadastro", slug_limpo)
                     st.error("Código de atualização cadastral inválido.")
                     return
                 try:
@@ -334,6 +342,7 @@ def _render_atualizar_cadastro_publico():
                     LOGGER.exception("Falha ao localizar cadastro publico.")
                     cadastro = None
                 if not cadastro:
+                    registrar_uso_publico("cpf_publico", slug_limpo)
                     st.warning(
                         "Cadastro não localizado. Você pode conferir os dados ou "
                         "enviar um pré-cadastro para analise da secretaria."
@@ -465,11 +474,11 @@ def _render_atualizar_cadastro_publico():
             tipo_membro_opcoes,
             index=tipo_membro_opcoes.index(tipo_atual) if tipo_atual in tipo_membro_opcoes else 0,
         )
-        funcao_atual = cadastro.get("funcao", "")
-        funcao = c_funcao.selectbox(
+        c_funcao.text_input(
             "Função ministerial",
-            funcao_opcoes,
-            index=funcao_opcoes.index(funcao_atual) if funcao_atual in funcao_opcoes else 0,
+            value=cadastro.get("funcao", "") or "Não informada",
+            disabled=True,
+            help="A função ministerial é definida pela secretaria da igreja.",
         )
         b1, b2, b3 = st.columns(3)
         batismo_aguas_txt = b1.text_input(
@@ -492,7 +501,9 @@ def _render_atualizar_cadastro_publico():
         cidade = c6.text_input("Cidade", value=cadastro.get("cidade", ""))
         cep = c7.text_input("CEP", value=cadastro.get("cep", ""))
 
-        st.caption("CPF e data de nascimento não são alterados por este formulário.")
+        st.caption(
+            "CPF, data de nascimento e função ministerial não são alterados por este formulário."
+        )
         if st.form_submit_button("Salvar atualização", type="primary"):
             batismo_aguas = _parse_data_opcional(batismo_aguas_txt)
             batismo_espirito = _parse_data_opcional(batismo_espirito_txt)
@@ -513,7 +524,6 @@ def _render_atualizar_cadastro_publico():
                         "sexo": sexo,
                         "estado_civil": estado_civil,
                         "tipo_membro": tipo_membro,
-                        "funcao": funcao,
                         "data_batismo_aguas": batismo_aguas,
                         "data_batismo_espirito_santo": batismo_espirito,
                         "telefone": telefone,
@@ -1270,8 +1280,11 @@ def _render_cards_eventos(df, titulo, slug=None):
 
 def _render_agenda_publica():
     from data.repository import (
+        limite_publico_atingido,
         listar_eventos_publicos,
         listar_igrejas,
+        MENSAGEM_LIMITE_PUBLICO,
+        registrar_uso_publico,
         validar_membro_eventos_por_cpf,
     )
 
@@ -1423,9 +1436,13 @@ def _render_agenda_publica():
             type="password",
         )
         enviado = st.form_submit_button("Validar CPF", type="primary")
-        if enviado:
+        if enviado and limite_publico_atingido("cpf_publico", slug):
+            st.error(MENSAGEM_LIMITE_PUBLICO)
+        elif enviado:
             try:
                 membro = validar_membro_eventos_por_cpf(slug, cpf)
+                if not membro:
+                    registrar_uso_publico("cpf_publico", slug)
                 if membro:
                     st.session_state[chave_validado] = True
                     st.session_state[chave_nome] = membro.get("nome", "")

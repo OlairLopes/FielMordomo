@@ -9,13 +9,14 @@ Regras do envio: somente membros ATIVOS, sem opt-out, com telefone valido, e no 
 uma mensagem por membro por dia. Sem confirmar=true nada e enviado.
 """
 import datetime
+import hashlib
 import threading
 import time
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Path, Query
+from fastapi import Depends, FastAPI, Header, HTTPException, Path, Query, Request
 from pydantic import BaseModel, Field
 
-from api.chaves import verificar_chave
+from api.chaves import ESCOPOS, verificar_chave
 from api.envio import obter_remetente
 from data import repo_base as base
 from data import repository as repo
@@ -35,34 +36,115 @@ app = FastAPI(
 
 LIMITE_REQUISICOES = 60          # por chave, por janela
 JANELA_SEGUNDOS = 60
+# Chaves erradas: cada verificacao custa caro (PBKDF2), entao as falhas tem
+# limite por IP e por igreja ANTES de verificar a chave.
+LIMITE_FALHAS_IP = 10
+LIMITE_FALHAS_IGREJA = 30
+JANELA_FALHAS_SEGUNDOS = 300
+MAX_ENTRADAS_MEMORIA = 10_000
 CHAVE_ASSINATURA = "assinatura_mensagens"
+
 _contadores = {}
+_falhas = {}
+# Chaves ja verificadas: resumo da chave -> (slug, escopo, hash salvo). A cada
+# uso confere so se o hash salvo continua o mesmo (consulta barata); gerar uma
+# chave nova troca o hash e invalida a antiga na hora.
+_chaves_validas = {}
 _trava = threading.Lock()
 
 
-def _limitar(chave: str) -> None:
+def _resumo(chave: str) -> str:
+    return hashlib.sha256(chave.encode("utf-8", "replace")).hexdigest()
+
+
+def _podar(tabela: dict, janela: float, agora: float) -> None:
+    if len(tabela) < MAX_ENTRADAS_MEMORIA:
+        return
+    for chave in [c for c, (inicio, _) in tabela.items() if agora - inicio >= janela]:
+        del tabela[chave]
+    if len(tabela) >= MAX_ENTRADAS_MEMORIA:
+        tabela.clear()
+
+
+def _contar(tabela: dict, chave: str, janela: float, somar: bool) -> int:
+    """Quantidade na janela atual (somando 1 se somar=True)."""
     agora = time.monotonic()
     with _trava:
-        inicio, quantidade = _contadores.get(chave, (agora, 0))
-        if agora - inicio >= JANELA_SEGUNDOS:
+        inicio, quantidade = tabela.get(chave, (agora, 0))
+        if agora - inicio >= janela:
             inicio, quantidade = agora, 0
-        quantidade += 1
-        _contadores[chave] = (inicio, quantidade)
-        if quantidade > LIMITE_REQUISICOES:
-            raise HTTPException(status_code=429, detail="Limite de requisicoes excedido. Tente em instantes.")
+        if somar:
+            quantidade += 1
+            _podar(tabela, janela, agora)
+            tabela[chave] = (inicio, quantidade)
+        return quantidade
+
+
+def _limitar(chave: str) -> None:
+    if _contar(_contadores, _resumo(chave), JANELA_SEGUNDOS, somar=True) > LIMITE_REQUISICOES:
+        raise HTTPException(status_code=429, detail="Limite de requisicoes excedido. Tente em instantes.")
+
+
+def _ip_requisicao(request: Request) -> str:
+    ip = request.headers.get("cf-connecting-ip", "") or request.headers.get("true-client-ip", "")
+    if not ip and request.client:
+        ip = request.client.host or ""
+    return ip.strip()
+
+
+def _chave_em_cache(chave: str):
+    resumo = _resumo(chave)
+    with _trava:
+        item = _chaves_validas.get(resumo)
+    if not item:
+        return None
+    slug, escopo, hash_salvo = item
+    if base.obter_config_igreja(slug, ESCOPOS[escopo], "") == hash_salvo and base.buscar_igreja_por_slug(slug):
+        return slug, escopo
+    with _trava:
+        _chaves_validas.pop(resumo, None)
+    return None
+
+
+def _guardar_chave_valida(chave: str, slug: str, escopo: str) -> None:
+    hash_salvo = base.obter_config_igreja(slug, ESCOPOS[escopo], "")
+    with _trava:
+        if len(_chaves_validas) >= MAX_ENTRADAS_MEMORIA:
+            _chaves_validas.clear()
+        _chaves_validas[_resumo(chave)] = (slug, escopo, hash_salvo)
+
+
+def _verificar_com_limites(chave: str, slug: str, ip: str):
+    verificado = _chave_em_cache(chave)
+    if verificado is not None:
+        return verificado
+    chave_ip, chave_igreja = f"ip:{ip}", f"igreja:{slug}"
+    if (_contar(_falhas, chave_ip, JANELA_FALHAS_SEGUNDOS, somar=False) >= LIMITE_FALHAS_IP
+            or _contar(_falhas, chave_igreja, JANELA_FALHAS_SEGUNDOS, somar=False) >= LIMITE_FALHAS_IGREJA):
+        raise HTTPException(status_code=429, detail="Muitas chaves invalidas. Tente mais tarde.")
+    verificado = verificar_chave(chave)
+    if verificado is None:
+        _contar(_falhas, chave_ip, JANELA_FALHAS_SEGUNDOS, somar=True)
+        _contar(_falhas, chave_igreja, JANELA_FALHAS_SEGUNDOS, somar=True)
+        return None
+    _guardar_chave_valida(chave, *verificado)
+    return verificado
 
 
 def _exige(*escopos):
     """Dependencia: exige chave de um dos escopos informados para a igreja do caminho."""
 
     def autenticar(
+        request: Request,
         slug: str = Path(..., min_length=1, max_length=40),
         x_api_key: str = Header(default=""),
     ) -> str:
         if not x_api_key:
             raise HTTPException(status_code=401, detail="Informe a chave no cabecalho X-API-Key.")
         _limitar(x_api_key)
-        verificado = verificar_chave(x_api_key)
+        verificado = _verificar_com_limites(
+            x_api_key, slug.strip().lower(), _ip_requisicao(request)
+        )
         if verificado is None:
             raise HTTPException(status_code=401, detail="Chave invalida.")
         slug_chave, escopo = verificado

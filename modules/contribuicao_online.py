@@ -6,7 +6,8 @@ import streamlit as st
 from data.repository import (
     anexar_comprovante_online, buscar_igreja_por_slug, carregar_cadastros,
     COMPROVANTE_EXTENSOES, confirmar_contribuicao_online, criar_contribuicao_online,
-    listar_contribuicoes_online, obter_comprovante_online, obter_logo_igreja, obter_pix_igreja,
+    limite_publico_atingido, listar_contribuicoes_online, MENSAGEM_LIMITE_PUBLICO,
+    obter_comprovante_online, obter_logo_igreja, obter_pix_igreja, registrar_uso_publico,
     PIX_QR_EXTENSOES, obter_pix_qr_igreja, remover_pix_qr_igreja,
     rejeitar_contribuicao_online, salvar_pix_igreja, salvar_pix_qr_igreja,
 )
@@ -142,9 +143,13 @@ def _conteudo_pagina_publica(slug):
         enviar = st.form_submit_button("Gerar Pix", type="primary")
 
     chave_sessao = _chave_gerado(slug)
+    if enviar and limite_publico_atingido("contribuicao", slug):
+        st.error(MENSAGEM_LIMITE_PUBLICO)
+        enviar = False
     if enviar:
         try:
             id_contribuicao = criar_contribuicao_online(slug, nome, tipo, valor, contato)
+            registrar_uso_publico("contribuicao", slug)
             payload = gerar_payload_pix(
                 pix["chave"], pix["beneficiario"], pix["cidade"],
                 valor=valor, txid=f"CO{id_contribuicao:08d}",
@@ -192,6 +197,10 @@ def _envio_comprovante(slug, id_contribuicao, contato, chave):
         type=list(COMPROVANTE_EXTENSOES), key=f"comprovante_upload_{chave}",
     )
     if arquivo is not None and st.button("Enviar comprovante", key=f"comprovante_enviar_{chave}"):
+        if limite_publico_atingido("comprovante", slug):
+            st.error(MENSAGEM_LIMITE_PUBLICO)
+            return
+        registrar_uso_publico("comprovante", slug)
         try:
             anexar_comprovante_online(
                 slug, id_contribuicao, arquivo.getvalue(),
@@ -220,7 +229,10 @@ def _secao_comprovante_posterior(slug):
                 st.error("Escolha o arquivo do comprovante.")
             elif not referencia.strip().lstrip("#").isdigit():
                 st.error("Informe o número da referência.")
+            elif limite_publico_atingido("comprovante", slug):
+                st.error(MENSAGEM_LIMITE_PUBLICO)
             else:
+                registrar_uso_publico("comprovante", slug)
                 try:
                     anexar_comprovante_online(
                         slug, int(referencia.strip().lstrip("#")), arquivo.getvalue(),
