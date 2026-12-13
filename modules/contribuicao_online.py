@@ -352,12 +352,29 @@ def render():
         st.error("Sessão inválida. Faça login novamente.")
         return
 
-    cabecalho_modulo("Contribuições online")
+    cabecalho_modulo("Conferência de contribuições")
+    if not obter_pix_igreja(slug)["chave"]:
+        st.info(
+            "A chave Pix para contribuições ainda não foi cadastrada. "
+            "O administrador da igreja cadastra em Minha Conta → Contribuições online."
+        )
+    else:
+        st.caption(f"Link de contribuição divulgado: {_url_contribuicao(slug)}")
+    render_conferencia(slug)
 
+
+def render_config_pix(slug):
+    """Cadastro da chave Pix e link da pagina publica (fica em Minha Conta)."""
+    st.caption(
+        "Chave Pix exibida na página de apresentação da igreja, antes do login, "
+        "para que membros e visitantes contribuam com dízimos e ofertas."
+    )
     _secao_configuracao(slug)
     _secao_divulgacao(slug)
 
-    st.divider()
+
+def render_conferencia(slug):
+    """Conferencia das contribuicoes feitas pela pagina publica (Financeiro)."""
     pendentes = listar_contribuicoes_online(slug, status="pendente")
     st.markdown(f"**Pendentes de conferência: {len(pendentes)}**")
     st.caption("Confira o recebimento no extrato do banco antes de confirmar.")
