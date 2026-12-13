@@ -542,7 +542,7 @@ def inativar_recepcao_usuario(slug, id_recepcao):
         _garantir_tabela_recepcao(conn)
         conn.execute(
             """UPDATE recepcao_usuarios
-               SET situacao='Inativo', atualizado_em=datetime('now')
+               SET situacao='Inativo', inativo_automatico=0, atualizado_em=datetime('now')
                WHERE id_recepcao=?""",
             (int(id_recepcao),),
         )

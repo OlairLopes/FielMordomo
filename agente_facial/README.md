@@ -146,7 +146,15 @@ rtsp://admin:CHAVE_DE_ACESSO@IP_DA_CAMERA:554/cam/realmonitor?channel=1&subtype=
 
 ### Termo de consentimento
 
-Enquanto `VERSAO_TERMO_BIOMETRIA` em `data/repo_biometria.py` começar com `rascunho`, a ficha do membro mostra o aviso de termo provisório e o botão "Registrar consentimento" fica travado. Sem consentimento, o agente não cadastra rosto nem registra presença. Não há tela para aprovar o termo: depois da revisão jurídica do texto (`TEXTO_TERMO_BIOMETRIA`, no mesmo arquivo), troque a versão para um valor que não comece com `rascunho` (ex.: `"v1-2026-12"`) e publique.
+O termo em uso é o "Termo de Ciência e Consentimento para Captação de Imagens e Tratamento de Dados Biométricos Faciais", versão `VERSAO_TERMO_BIOMETRIA` em `data/repo_biometria.py` (hoje `v1-2026-12`). O texto é montado por `montar_termo_biometria` com os dados da igreja e do responsável legal, cadastrados em **Minha Conta → Dados institucionais** (CNPJ, endereço, responsável, cargo e e-mail ou telefone).
+
+Para registrar o consentimento na ficha do membro (aba Biometria):
+
+1. Preencha os dados institucionais. Sem eles, o botão fica travado e a ficha avisa o que falta.
+2. Baixe o termo em PDF ("Baixar termo para assinatura"), imprima e colha a assinatura, com AUTORIZO marcado.
+3. Marque AUTORIZO e a confirmação de que o membro leu e assinou, e clique em "Registrar consentimento". Guarde a via assinada.
+
+Se o membro marcar NÃO AUTORIZO, nada é registrado. Sem consentimento vigente, o agente não cadastra rosto nem registra presença. Se a versão voltar a começar com `rascunho`, o registro fica travado de novo.
 
 ### Checklist do PC da entrada
 

@@ -132,6 +132,8 @@ def atualizar_cadastro_publico(slug, id_cadastro, cpf, data_nascimento, dados):
     data_nascimento = str(data_nascimento or "").strip()
     if len(cpf_limpo) != 11 or not data_nascimento:
         raise ValueError("CPF e data de nascimento sao obrigatorios.")
+    # A funcao ministerial nao e alterada aqui: ela da acessos (ex.: recepcao
+    # automatica) e so a secretaria pode defini-la.
     nome = sanitizar(dados.get("nome", ""))
     if not nome:
         raise ValueError("Nome e obrigatorio.")
@@ -155,7 +157,7 @@ def atualizar_cadastro_publico(slug, id_cadastro, cpf, data_nascimento, dados):
             raise ValueError("Cadastro nao localizado para os dados informados.")
         conn.execute(
             """UPDATE cadastros
-               SET nome=?, sexo=?, estado_civil=?, tipo_membro=?, funcao=?,
+               SET nome=?, sexo=?, estado_civil=?, tipo_membro=?,
                    data_batismo_aguas=?, data_batismo_espirito_santo=?,
                    telefone=?, logradouro=?, numero=?, bairro=?, cidade=?, cep=?
                WHERE id_cadastro=?""",
@@ -164,7 +166,6 @@ def atualizar_cadastro_publico(slug, id_cadastro, cpf, data_nascimento, dados):
                 sanitizar(dados.get("sexo", "")),
                 sanitizar(dados.get("estado_civil", "")),
                 sanitizar(dados.get("tipo_membro", "")),
-                sanitizar(dados.get("funcao", "")),
                 sanitizar(dados.get("data_batismo_aguas", "")),
                 sanitizar(dados.get("data_batismo_espirito_santo", "")),
                 sanitizar(dados.get("telefone", "")),

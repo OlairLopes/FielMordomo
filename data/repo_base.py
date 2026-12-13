@@ -5,6 +5,7 @@ import re
 import json
 import sqlite3
 import hashlib
+import contextvars
 import hmac
 import logging
 import math
@@ -327,10 +328,27 @@ def inicializar_master():
             senha_inicial = os.environ.get("FIELMORDOMO_MASTER_PASSWORD")
             if not senha_inicial:
                 senha_inicial = secrets.token_urlsafe(18)
-                LOGGER.warning(
-                    "Super admin criado. Usuario: admin. Senha inicial temporaria: %s",
-                    senha_inicial,
-                )
+                # A senha nao vai para o log (logs ficam no painel da hospedagem e
+                # podem ser copiados). Fica num arquivo so-leitura do dono, na pasta
+                # de dados; apague-o depois de trocar a senha.
+                arquivo = Path(MASTER_DB).parent / "senha_inicial_admin.txt"
+                try:
+                    arquivo.write_text(
+                        "Usuario: admin\nSenha inicial temporaria: "
+                        f"{senha_inicial}\nTroque a senha no primeiro acesso e apague este arquivo.\n",
+                        encoding="utf-8",
+                    )
+                    os.chmod(arquivo, 0o600)
+                    LOGGER.warning(
+                        "Super admin criado. Usuario: admin. A senha inicial esta em %s "
+                        "(apague o arquivo depois de troca-la).", arquivo,
+                    )
+                except OSError:
+                    LOGGER.warning(
+                        "Super admin criado, mas nao foi possivel gravar a senha inicial. "
+                        "Defina FIELMORDOMO_MASTER_PASSWORD e recrie o master, ou redefina "
+                        "a senha pela linha de comando."
+                    )
             conn.execute(
                 "INSERT INTO super_admin (usuario, senha_hash) VALUES (?, ?)",
                 ("admin", hash_senha(senha_inicial)),
@@ -1156,6 +1174,17 @@ def _garantir_tabela_recepcao(conn):
         conn.execute(
             "ALTER TABLE recepcao_usuarios ADD COLUMN automatico INTEGER NOT NULL DEFAULT 0"
         )
+    if "inativo_automatico" not in cols:
+        # Marca quem foi inativado pela sincronizacao (membro perdeu a funcao),
+        # para reativar so esses. Ate aqui, qualquer usuario automatico inativo
+        # so podia ter sido inativado pela sincronizacao.
+        conn.execute(
+            "ALTER TABLE recepcao_usuarios ADD COLUMN inativo_automatico INTEGER NOT NULL DEFAULT 0"
+        )
+        conn.execute(
+            """UPDATE recepcao_usuarios SET inativo_automatico=1
+               WHERE automatico=1 AND situacao='Inativo'"""
+        )
 
 
 def _garantir_tabela_secretarios_gerais(conn):
@@ -1426,8 +1455,17 @@ def _usuario_recepcao_auto(conn, nome, id_cadastro):
     return usuario[:40]
 
 
-def _sincronizar_recepcao_cadastro_conn(conn, id_cadastro):
-    _garantir_tabela_recepcao(conn)
+def _sincronizar_recepcao_cadastro_conn(conn, id_cadastro, garantir_tabela=True):
+    """Mantem o usuario automatico da recepcao de um membro.
+
+    - Membro elegivel sem usuario: cria, com PIN inicial = 4 ultimos digitos do CPF
+      (sem CPF valido, nao cria).
+    - Membro elegivel com usuario: atualiza nome/telefone. Nunca troca o PIN nem
+      reativa quem o administrador inativou ou bloqueou.
+    - Membro nao elegivel: inativa o usuario e marca que foi a sincronizacao.
+    """
+    if garantir_tabela:
+        _garantir_tabela_recepcao(conn)
     row = conn.execute(
         """SELECT id_cadastro, tipo_cadastro, nome, funcao, cpf, telefone, situacao
            FROM cadastros
@@ -1442,49 +1480,62 @@ def _sincronizar_recepcao_cadastro_conn(conn, id_cadastro):
         and _funcao_recepcao_elegivel(row["funcao"])
     )
     existente = conn.execute(
-        """SELECT id_recepcao FROM recepcao_usuarios
+        """SELECT id_recepcao, nome, telefone, situacao, inativo_automatico
+           FROM recepcao_usuarios
            WHERE id_cadastro=? AND automatico=1
            LIMIT 1""",
         (int(id_cadastro),),
     ).fetchone()
     if not elegivel:
-        if existente:
+        if existente and existente["situacao"] == "Ativo":
             conn.execute(
                 """UPDATE recepcao_usuarios
-                   SET situacao='Inativo', atualizado_em=datetime('now')
+                   SET situacao='Inativo', inativo_automatico=1,
+                       atualizado_em=datetime('now')
                    WHERE id_recepcao=?""",
                 (existente["id_recepcao"],),
             )
         return
 
-    pin = _pin_recepcao_por_cpf(row["cpf"])
-    dados = (
-        int(row["id_cadastro"]),
-        sanitizar(row["nome"]),
-        _usuario_recepcao_auto(conn, row["nome"], row["id_cadastro"]),
-        hash_senha(pin),
-        sanitizar(row["telefone"]),
-        "Ativo",
-        1,
-        "Usuario automatico por funcao ministerial.",
-    )
+    nome = sanitizar(row["nome"])
+    telefone = sanitizar(row["telefone"])
     if existente:
+        reativar = existente["situacao"] == "Inativo" and existente["inativo_automatico"]
+        if not reativar and existente["nome"] == nome and existente["telefone"] == telefone:
+            return
         conn.execute(
             """UPDATE recepcao_usuarios
-               SET id_cadastro=?, nome=?, usuario=?, senha_hash=?, telefone=?,
-                   situacao=?, automatico=?, observacoes=?,
+               SET nome=?, telefone=?,
+                   situacao=CASE WHEN ? THEN 'Ativo' ELSE situacao END,
+                   inativo_automatico=CASE WHEN ? THEN 0 ELSE inativo_automatico END,
                    atualizado_em=datetime('now')
                WHERE id_recepcao=?""",
-            dados + (existente["id_recepcao"],),
+            (nome, telefone, int(bool(reativar)), int(bool(reativar)), existente["id_recepcao"]),
         )
-    else:
-        conn.execute(
-            """INSERT INTO recepcao_usuarios
-               (id_cadastro, nome, usuario, senha_hash, telefone, situacao,
-                automatico, observacoes)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
-            dados,
+        return
+
+    try:
+        pin = _pin_recepcao_por_cpf(row["cpf"])
+    except ValueError:
+        LOGGER.warning(
+            "Recepcao automatica nao criada para o cadastro %s: membro sem CPF.",
+            row["id_cadastro"],
         )
+        return
+    conn.execute(
+        """INSERT INTO recepcao_usuarios
+           (id_cadastro, nome, usuario, senha_hash, telefone, situacao,
+            automatico, observacoes)
+           VALUES (?, ?, ?, ?, ?, 'Ativo', 1, ?)""",
+        (
+            int(row["id_cadastro"]),
+            nome,
+            _usuario_recepcao_auto(conn, row["nome"], row["id_cadastro"]),
+            hash_senha(pin),
+            telefone,
+            "Usuario automatico por funcao ministerial.",
+        ),
+    )
 
 
 def _sincronizar_recepcao_automatica_conn(conn):
@@ -1494,7 +1545,7 @@ def _sincronizar_recepcao_automatica_conn(conn):
            WHERE UPPER(TRIM(tipo_cadastro))='MEMBRO'"""
     ).fetchall()
     for row in rows:
-        _sincronizar_recepcao_cadastro_conn(conn, row["id_cadastro"])
+        _sincronizar_recepcao_cadastro_conn(conn, row["id_cadastro"], garantir_tabela=False)
 
 
 def _dados_lancamento_validados(conn, l, lote_id=""):
@@ -1584,6 +1635,34 @@ def buscar_igreja_por_slug(slug):
     return dict(row) if row else None
 
 
+# ---------------------------------------------------------------------------
+# IP do visitante da execucao atual (definido pelo sistema a cada execucao do
+# script; vazio quando desconhecido, ex.: testes e scripts de linha de comando).
+# ---------------------------------------------------------------------------
+_IP_CLIENTE = contextvars.ContextVar("fielmordomo_ip_cliente", default="")
+
+
+def definir_ip_cliente(ip) -> None:
+    _IP_CLIENTE.set(str(ip or "").strip()[:64])
+
+
+def ip_cliente_atual() -> str:
+    return _IP_CLIENTE.get()
+
+
+def _agora_utc() -> datetime.datetime:
+    return datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
+
+
+# Bloqueio de login. Com o IP conhecido, 5 erros bloqueiam so aquele IP naquela
+# conta; a conta inteira so bloqueia com muitos erros (varios IPs), o que evita
+# que qualquer pessoa trave o login de uma igreja com 5 tentativas. Sem IP
+# (testes, linha de comando) vale o limite antigo de 5 por conta.
+LOGIN_FALHAS_POR_IP = 5
+LOGIN_FALHAS_POR_CONTA = 30
+LOGIN_BLOQUEIO_MINUTOS = 15
+
+
 def _garantir_tabela_tentativas_login(conn):
     conn.execute("""
         CREATE TABLE IF NOT EXISTS tentativas_login (
@@ -1592,36 +1671,151 @@ def _garantir_tabela_tentativas_login(conn):
             bloqueado_ate TEXT DEFAULT ''
         )
     """)
+    cols = [r[1] for r in conn.execute("PRAGMA table_info(tentativas_login)").fetchall()]
+    if "ultima_falha" not in cols:
+        conn.execute("ALTER TABLE tentativas_login ADD COLUMN ultima_falha TEXT DEFAULT ''")
+
+
+def _chaves_tentativa_login(chave: str):
+    """[(chave_no_banco, limite_de_falhas)] que valem para esta tentativa."""
+    ip = _IP_CLIENTE.get()
+    if not ip:
+        return [(chave, LOGIN_FALHAS_POR_IP)]
+    return [(f"{chave}|ip:{ip}", LOGIN_FALHAS_POR_IP), (chave, LOGIN_FALHAS_POR_CONTA)]
+
+
+def _limpar_tentativas_login(conn, chave: str):
+    """Libera a conta (todas as entradas por IP inclusive)."""
+    _garantir_tabela_tentativas_login(conn)
+    conn.execute(
+        "DELETE FROM tentativas_login WHERE chave=? OR substr(chave, 1, ?)=?",
+        (chave, len(chave) + 4, f"{chave}|ip:"),
+    )
 
 
 def _autenticacao_bloqueada(conn, chave: str) -> bool:
     _garantir_tabela_tentativas_login(conn)
-    row = conn.execute(
-        "SELECT bloqueado_ate FROM tentativas_login WHERE chave=?", (chave,)
-    ).fetchone()
-    return bool(row and row["bloqueado_ate"] and row["bloqueado_ate"] > datetime.datetime.utcnow().isoformat())
+    agora = _agora_utc().isoformat()
+    for chave_banco, _ in _chaves_tentativa_login(chave):
+        row = conn.execute(
+            "SELECT bloqueado_ate FROM tentativas_login WHERE chave=?", (chave_banco,)
+        ).fetchone()
+        if row and row["bloqueado_ate"] and row["bloqueado_ate"] > agora:
+            return True
+    return False
 
 
 def _registrar_resultado_login(conn, chave: str, sucesso: bool):
     _garantir_tabela_tentativas_login(conn)
     if sucesso:
-        conn.execute("DELETE FROM tentativas_login WHERE chave=?", (chave,))
+        _limpar_tentativas_login(conn, chave)
         return
 
-    row = conn.execute(
-        "SELECT falhas FROM tentativas_login WHERE chave=?", (chave,)
-    ).fetchone()
-    falhas = (row["falhas"] if row else 0) + 1
-    bloqueado_ate = ""
-    if falhas >= 5:
-        bloqueado_ate = (
-            datetime.datetime.utcnow() + datetime.timedelta(minutes=15)
-        ).isoformat()
-    conn.execute(
-        """INSERT OR REPLACE INTO tentativas_login (chave, falhas, bloqueado_ate)
-           VALUES (?, ?, ?)""",
-        (chave, falhas, bloqueado_ate),
-    )
+    agora = _agora_utc()
+    janela = datetime.timedelta(minutes=LOGIN_BLOQUEIO_MINUTOS)
+    for chave_banco, limite in _chaves_tentativa_login(chave):
+        row = conn.execute(
+            "SELECT falhas, ultima_falha FROM tentativas_login WHERE chave=?", (chave_banco,)
+        ).fetchone()
+        falhas = row["falhas"] if row else 0
+        try:
+            ultima = datetime.datetime.fromisoformat(row["ultima_falha"]) if row and row["ultima_falha"] else None
+        except ValueError:
+            ultima = None
+        if ultima is not None and agora - ultima > janela:
+            falhas = 0  # erros antigos nao acumulam para sempre
+        falhas += 1
+        bloqueado_ate = (agora + janela).isoformat() if falhas >= limite else ""
+        conn.execute(
+            """INSERT OR REPLACE INTO tentativas_login (chave, falhas, bloqueado_ate, ultima_falha)
+               VALUES (?, ?, ?, ?)""",
+            (chave_banco, falhas, bloqueado_ate, agora.isoformat()),
+        )
+
+
+# ---------------------------------------------------------------------------
+# Limites das paginas publicas (sem login): contribuicao, comprovante, consultas
+# por CPF e codigo de atualizacao cadastral. Janela fixa por chave, no master.
+# Cada tipo tem um limite por IP e um limite geral por igreja.
+# ---------------------------------------------------------------------------
+LIMITES_PUBLICOS = {
+    # tipo: ((limite_por_ip, janela_s), (limite_por_igreja, janela_s))
+    "codigo_cadastro": ((10, 900), (50, 3600)),
+    "cpf_publico": ((10, 900), (60, 3600)),
+    "contribuicao": ((5, 3600), (60, 3600)),
+    "comprovante": ((10, 3600), (120, 3600)),
+}
+MENSAGEM_LIMITE_PUBLICO = (
+    "Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente novamente."
+)
+
+
+def _garantir_tabela_limites_publicos(conn):
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS limites_publicos (
+            chave      TEXT PRIMARY KEY,
+            inicio     TEXT NOT NULL,
+            quantidade INTEGER NOT NULL DEFAULT 0
+        )
+    """)
+
+
+def _chaves_limite_publico(tipo: str, slug: str):
+    (lim_ip, jan_ip), (lim_igreja, jan_igreja) = LIMITES_PUBLICOS[tipo]
+    slug = str(slug or "").strip().lower()[:60]
+    chaves = [(f"{tipo}:{slug}:*", lim_igreja, jan_igreja)]
+    ip = _IP_CLIENTE.get()
+    if ip:
+        chaves.append((f"{tipo}:{slug}:ip:{ip}", lim_ip, jan_ip))
+    return chaves
+
+
+def limite_publico_atingido(tipo: str, slug: str) -> bool:
+    """True se o visitante (ou a igreja, no geral) ja esgotou o limite do tipo."""
+    agora = _agora_utc()
+    with _conn(MASTER_DB) as conn:
+        _garantir_tabela_limites_publicos(conn)
+        for chave, limite, janela in _chaves_limite_publico(tipo, slug):
+            row = conn.execute(
+                "SELECT inicio, quantidade FROM limites_publicos WHERE chave=?", (chave,)
+            ).fetchone()
+            if not row:
+                continue
+            try:
+                inicio = datetime.datetime.fromisoformat(row["inicio"])
+            except ValueError:
+                continue
+            if (agora - inicio).total_seconds() < janela and row["quantidade"] >= limite:
+                return True
+    return False
+
+
+def registrar_uso_publico(tipo: str, slug: str) -> None:
+    """Conta um uso (ou uma falha, conforme o tipo) nas janelas do visitante e da igreja."""
+    agora = _agora_utc()
+    with _conn(MASTER_DB) as conn:
+        _garantir_tabela_limites_publicos(conn)
+        for chave, _limite, janela in _chaves_limite_publico(tipo, slug):
+            row = conn.execute(
+                "SELECT inicio, quantidade FROM limites_publicos WHERE chave=?", (chave,)
+            ).fetchone()
+            inicio, quantidade = agora, 0
+            if row:
+                try:
+                    inicio_salvo = datetime.datetime.fromisoformat(row["inicio"])
+                except ValueError:
+                    inicio_salvo = None
+                if inicio_salvo is not None and (agora - inicio_salvo).total_seconds() < janela:
+                    inicio, quantidade = inicio_salvo, row["quantidade"]
+            conn.execute(
+                """INSERT OR REPLACE INTO limites_publicos (chave, inicio, quantidade)
+                   VALUES (?, ?, ?)""",
+                (chave, inicio.isoformat(), quantidade + 1),
+            )
+        # faxina ocasional das janelas vencidas (a maior janela e de 1 hora)
+        if secrets.randbelow(50) == 0:
+            limite_antigo = (agora - datetime.timedelta(hours=2)).isoformat()
+            conn.execute("DELETE FROM limites_publicos WHERE inicio < ?", (limite_antigo,))
 
 
 def autenticar_igreja(slug, senha):

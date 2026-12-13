@@ -1130,7 +1130,26 @@ def _aplicar_tipografia():
     )
 
 
+def _ip_do_visitante() -> str:
+    """IP real do visitante. Em producao o trafego passa pela Cloudflare (Render),
+    que preenche CF-Connecting-IP e sobrescreve o valor vindo do cliente; por isso
+    X-Forwarded-For (que o cliente consegue forjar) nao e usado."""
+    try:
+        cabecalhos = st.context.headers
+        ip = cabecalhos.get("cf-connecting-ip", "") or cabecalhos.get("true-client-ip", "")
+        if not ip:
+            ip = getattr(st.context, "ip_address", "") or ""
+        return str(ip).strip()
+    except Exception:
+        LOGGER.debug("IP do visitante indisponivel.", exc_info=True)
+        return ""
+
+
 def main():
+    try:
+        _repository().definir_ip_cliente(_ip_do_visitante())
+    except Exception:
+        LOGGER.exception("Falha ao registrar o IP do visitante.")
     _iniciar_agendador_backup()
     _ocultar_chrome_streamlit()
     _aplicar_tipografia()

@@ -23,6 +23,8 @@ def banco(tmp_path, monkeypatch):
     monkeypatch.setattr(repo_base, "BACKUP_DIR", dados / "backups")
     repo.inicializar_master()
     api_main._contadores.clear()
+    api_main._falhas.clear()
+    api_main._chaves_validas.clear()
     return dados
 
 

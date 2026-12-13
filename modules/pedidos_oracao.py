@@ -13,8 +13,11 @@ from data.repository import (
     atualizar_status_pedido_oracao,
     carregar_cadastros,
     listar_horarios_visita_pastoral,
+    limite_publico_atingido,
     listar_igrejas,
     listar_pastores_auxiliares,
+    MENSAGEM_LIMITE_PUBLICO,
+    registrar_uso_publico,
     listar_pedidos_oracao,
     localizar_membro_por_pin_cpf,
     obter_config_igreja,
@@ -390,8 +393,12 @@ def render_publico():
         try:
             id_slot = op_horarios.get(slot_label)
             if tipo_solicitante == "Membro cadastrado":
+                if limite_publico_atingido("cpf_publico", slug):
+                    st.error(MENSAGEM_LIMITE_PUBLICO)
+                    return
                 membro_localizado = localizar_membro_por_pin_cpf(slug, pin_cpf)
                 if not membro_localizado:
+                    registrar_uso_publico("cpf_publico", slug)
                     st.error("Não localizamos membro ativo com este CPF.")
                     return
                 id_cadastro = int(membro_localizado["id_cadastro"])

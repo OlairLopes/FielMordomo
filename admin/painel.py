@@ -17,6 +17,7 @@ from data.repository import (
     excluir_subcategoria_despesa,
     restaurar_backup_zip,
     validar_nova_senha,
+    obter_config, salvar_config,
 )
 from utils.helpers import cabecalho_modulo, confirmar_exclusao
 from admin.dashboard_geral import render_dashboard_geral
@@ -24,11 +25,47 @@ from admin.ministerios import render_ministerios
 from utils.planos import PLANOS as DEF_PLANOS, definir_preco_plano, formatar_preco, preco_mensal
 
 PLANOS = ["basico", "profissional", "premium"]
+CHAVE_ULTIMO_BACKUP_BAIXADO = "ultimo_backup_completo_baixado_em"
+DIAS_ALERTA_BACKUP = 7
+
+
+def _dias_desde_ultimo_backup_baixado():
+    """Dias desde o ultimo download do backup completo (None se nunca baixado)."""
+    valor = obter_config(CHAVE_ULTIMO_BACKUP_BAIXADO, "")
+    if not valor:
+        return None
+    try:
+        quando = pd.Timestamp(valor)
+    except (TypeError, ValueError):
+        return None
+    return max(0, (pd.Timestamp.now() - quando).days)
+
+
+def _registrar_backup_baixado():
+    salvar_config(CHAVE_ULTIMO_BACKUP_BAIXADO, pd.Timestamp.now().isoformat(timespec="seconds"))
+
+
+def _alerta_backup_fora_do_servidor():
+    """Os backups automaticos ficam no mesmo disco dos dados: se o disco do
+    servidor se perder, vao junto. Lembra o admin de baixar o backup completo."""
+    dias = _dias_desde_ultimo_backup_baixado()
+    if dias is not None and dias < DIAS_ALERTA_BACKUP:
+        return
+    quando = "nunca foi baixado" if dias is None else f"foi baixado há {dias} dias"
+    st.warning(
+        f"O backup completo {quando}. Os backups automáticos ficam no mesmo disco do "
+        "servidor; baixe o backup completo (aba Backup) e guarde uma cópia fora dele, "
+        "ao menos uma vez por semana."
+    )
 
 
 def render():
     cabecalho_modulo("Painel do Administrador")
     st.caption("Gerenciamento de igrejas e planos")
+    try:
+        _alerta_backup_fora_do_servidor()
+    except Exception:
+        logging.exception("Falha ao verificar a data do ultimo backup baixado.")
 
     aba1, aba2, aba_min, aba_planos, aba3, aba4, aba5, aba6, aba7 = st.tabs([
         "Igrejas", "Nova igreja", "Ministérios", "Planos", "Logos", "Subcategorias", "Backup",
@@ -611,6 +648,11 @@ def _backup_admin():
             key="dl_backup_admin",
             type="primary",
             use_container_width=True,
+            on_click=_registrar_backup_baixado,
+        )
+        st.caption(
+            "Guarde o arquivo fora do servidor (computador, pen drive ou nuvem). "
+            "Ele contém dados pessoais dos membros: proteja-o."
         )
 
     st.divider()

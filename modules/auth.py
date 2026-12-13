@@ -24,7 +24,7 @@ from data.repository import (
     autenticar_orhafe_secretaria_por_cpf4,
     autenticar_pastor_auxiliar, autenticar_recepcao,
     autenticar_recepcao_por_cpf4, autenticar_secretario_geral,
-    carregar_tesoureiros, inicializar_master, listar_ebd_secretarios,
+    acesso_ainda_ativo, carregar_tesoureiros, inicializar_master, listar_ebd_secretarios,
     formatar_telefone, plano_efetivo,
     listar_gfc_grupos, listar_gfc_secretarias, listar_igrejas, listar_orhafe_secretarias, listar_pastores_auxiliares,
     listar_recepcao_usuarios, listar_secretarios_gerais,
@@ -633,15 +633,43 @@ def _botao_recuperar_senha(modo, key):
         st.caption("Não tem acesso? Entre em contato com o administrador.")
 
 
-def tela_login():
-    if st.session_state.get("autenticado"):
+def _sessao_ainda_valida() -> bool:
+    """A sessao aberta (ou restaurada pelo cookie) continua autorizada?
+
+    Igreja desativada ou usuario inativado/bloqueado depois do login perdem o
+    acesso no proximo clique. Falha inesperada ao consultar o banco nao derruba
+    a sessao (apenas registra no log), para nao deslogar todos por um erro
+    passageiro.
+    """
+    modo = st.session_state.get("modo", "")
+    if modo == "admin":
+        return True
+    igreja = st.session_state.get("igreja")
+    slug = igreja.get("slug", "") if isinstance(igreja, dict) else ""
+    usuario = st.session_state.get(modo) if modo != "igreja" else None
+    id_usuario = usuario.get("id") if isinstance(usuario, dict) else None
+    try:
+        return acesso_ainda_ativo(slug, modo, id_usuario)
+    except Exception:
+        logging.exception("auth._sessao_ainda_valida: falha ao revalidar a sessao (modo=%s).", modo)
         return True
 
-    if _restaurar_sessao_por_cookie():
-        return True
+
+def tela_login():
+    if st.session_state.get("autenticado") or _restaurar_sessao_por_cookie():
+        if _sessao_ainda_valida():
+            return True
+        _remover_sessao_cookie()
+        _limpar_sessao()
+        st.session_state["_sessao_encerrada_aviso"] = True
 
     inicializar_master()
     _login_css()
+    if st.session_state.pop("_sessao_encerrada_aviso", False):
+        st.warning(
+            "Sua sessão foi encerrada porque o acesso foi desativado ou bloqueado. "
+            "Procure o administrador da igreja."
+        )
     modo = _modo_login_atual()
 
     col_side, col_main = st.columns([1.18, 2.05], gap="large")
