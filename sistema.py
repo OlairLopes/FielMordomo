@@ -40,6 +40,7 @@ DOMINIOS_PERMITIDOS_PADRAO = {
 PAGINAS_INSTITUCIONAIS = {
     "", "inicio", "sobre", "recursos", "contato", "privacidade", "termos",
     "atualizar-cadastro", "pedidos-oracao", "agenda", "leitura-biblica",
+    "area-membro", "mural",
 }
 ROTA_LOGIN = "login"
 TAMANHO_MAXIMO_LOGO = 5 * 1024 * 1024
@@ -61,7 +62,9 @@ PAGINAS_IGREJA = {
     "orhafe": ("Círculo de Oração", "modules.orhafe"),
     "obreiros": ("Reunião de Obreiros", "modules.obreiros"),
     "eventos": ("Agenda", "modules.eventos"),
+    "avisos": ("Mural de Avisos", "modules.avisos"),
     "visitantes": ("Visitantes", "modules.visitantes"),
+    "acolhimento": ("Acolhimento", "modules.acolhimento"),
     "pedidos_oracao": ("Pedidos de Oração", "modules.pedidos_oracao"),
     "tesoureiros": ("Tesoureiros", "modules.tesoureiros"),
     "contribuicoes": ("Conferência de contribuições", "modules.contribuicao_online"),
@@ -83,6 +86,7 @@ PAGINAS_TESOUREIRO = {
 }
 PAGINAS_PASTOR_AUXILIAR = {
     "visitantes": ("Visitantes", "modules.visitantes"),
+    "acolhimento": ("Acolhimento", "modules.acolhimento"),
     "pedidos_oracao": ("Pedidos de Oração", "modules.pedidos_oracao"),
     "dashboard": ("Dashboard", "modules.dashboard"),
     "ebd": ("Relatórios Escola Bíblica", "modules.ebd"),
@@ -122,6 +126,8 @@ ICONES_MENU = {
     "orhafe": "self_improvement",
     "obreiros": "groups",
     "eventos": "calendar_month",
+    "avisos": "campaign",
+    "acolhimento": "waving_hand",
     "visitantes": "handshake",
     "pedidos_oracao": "volunteer_activism",
     "tesoureiros": "work",
@@ -137,9 +143,9 @@ ICONES_MENU = {
 # Cada tupla: (titulo_grupo, cor_do_grupo, lista_de_chaves)
 GRUPOS_MENU_IGREJA = [
     ("Financeiro", "#10B981", ["lancamentos", "contribuicoes", "dashboard", "relatorios", "tesoureiros"]),
-    ("Cadastros", "#3B82F6", ["cadastros", "documentos", "visitantes", "aniversariantes"]),
+    ("Cadastros", "#3B82F6", ["cadastros", "documentos", "visitantes", "acolhimento", "aniversariantes"]),
     ("Ministério", "#8B5CF6", ["ebd", "gfc", "orhafe", "obreiros", "pedidos_oracao"]),
-    ("Eventos", "#F59E0B", ["eventos", "geo_frequencia"]),
+    ("Eventos", "#F59E0B", ["eventos", "avisos", "geo_frequencia"]),
     ("Ministério", "#0EA5E9", ["ministerio"]),
     ("Sistema", "#6B7280", ["backup", "minha_conta"]),
 ]

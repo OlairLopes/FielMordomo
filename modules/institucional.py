@@ -986,7 +986,9 @@ def _navbar():
             </label>
             <div class="fm-menu">
                 <a href="?pagina=inicio#modulos" target="_top">Módulos</a>
+                <a href="?pagina=area-membro" target="_top">Área do membro</a>
                 <a href="?pagina=agenda" target="_top">Agenda</a>
+                <a href="?pagina=mural" target="_top">Mural</a>
                 <a href="?pagina=leitura-biblica" target="_top">Plano de Leitura</a>
                 <a href="?pagina=atualizar-cadastro" target="_top">Atualizar cadastro</a>
                 <a href="?pagina=pedidos-oracao" target="_top">Pedidos de oração</a>
@@ -1592,6 +1594,18 @@ def render_institucional():
 
     if _pagina_atual() == "agenda":
         _render_subpagina("fm-agenda-pagina", _render_agenda_publica)
+        return
+
+    if _pagina_atual() == "area-membro":
+        from modules.area_membro import render_publico_area
+
+        _render_subpagina("fm-area-membro-pagina", render_publico_area)
+        return
+
+    if _pagina_atual() == "mural":
+        from modules.area_membro import render_publico_mural
+
+        _render_subpagina("fm-mural-pagina", render_publico_mural)
         return
 
     if _pagina_atual() == "leitura-biblica":

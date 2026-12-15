@@ -24,7 +24,13 @@ from data.repository import (
     registrar_pedido_oracao,
     salvar_horario_visita_pastoral,
     excluir_horario_visita_pastoral,
+    CANAIS_RESPOSTA,
+    TIPOS_ATENDIMENTO_LIDERANCA,
+    marcar_resposta_enviada,
+    modelo_resposta_pedido,
+    responder_pedido_oracao,
 )
+from modules.comunidade_ui import nome_igreja_sessao, painel_envio_manual, usuario_sessao
 from utils.helpers import gerar_csv, slug_da_sessao
 from utils.helpers import cabecalho_modulo
 
@@ -464,7 +470,7 @@ def _render_pedidos(slug):
         df[[
             "id_pedido", "criado_em", "congregacao", "nome_membro", "tipo_pedido",
             "motivo_oracao", "privacidade", "deseja_visita", "data_visita",
-            "hora_inicio", "status", "notificacao_status",
+            "hora_inicio", "status", "notificacao_status", "respondido_em", "resposta_enviada_em",
         ]],
         use_container_width=True,
         hide_index=True,
@@ -507,6 +513,65 @@ def _render_pedidos(slug):
         atualizar_status_pedido_oracao(slug, int(row["id_pedido"]), novo_status)
         st.success("Status atualizado.")
         st.rerun()
+
+    _render_resposta(slug, row)
+
+
+def _render_resposta(slug, row):
+    """Resposta de volta para quem fez o pedido (a igreja orou / a liderança respondeu).
+
+    Fica gravada no pedido; o membro ve na Area do membro. O envio por WhatsApp e manual.
+    """
+    id_pedido = int(row["id_pedido"])
+    tipo = str(row.get("tipo_pedido") or "")
+    lideranca = tipo in TIPOS_ATENDIMENTO_LIDERANCA
+    st.markdown("---")
+    st.markdown("#### Resposta da liderança" if lideranca else "#### Responder: a igreja orou")
+    resposta_salva = str(row.get("resposta") or "")
+    if resposta_salva:
+        st.success(f"Resposta gravada em {row.get('respondido_em') or '-'} por {row.get('respondido_por') or '-'}.")
+        if row.get("resposta_enviada_em"):
+            st.caption(f"Enviada em {row['resposta_enviada_em']} ({row.get('resposta_canal') or '-'}).")
+    with st.form(f"form_resposta_pedido_{id_pedido}"):
+        texto = st.text_area(
+            "Mensagem para quem pediu",
+            value=resposta_salva or modelo_resposta_pedido(tipo, row.get("nome_membro"), nome_igreja_sessao()),
+            height=130,
+            max_chars=2000,
+        )
+        opcoes_status = ["Manter status atual"] + STATUS_PEDIDO
+        padrao = "Manter status atual" if lideranca else "Orado"
+        status_resp = st.selectbox(
+            "Status do pedido após responder", opcoes_status, index=opcoes_status.index(padrao),
+        )
+        salvar = st.form_submit_button("Salvar resposta", type="primary")
+    if salvar:
+        try:
+            responder_pedido_oracao(
+                slug, id_pedido, texto, respondido_por=usuario_sessao(),
+                novo_status=None if status_resp == "Manter status atual" else status_resp,
+            )
+        except Exception as ex:
+            logging.exception("pedidos_oracao._render_resposta: erro tratado")
+            st.error(str(ex))
+        else:
+            st.success("Resposta salva.")
+            st.rerun()
+    if not resposta_salva:
+        st.caption("Salve a resposta para liberar o envio.")
+        return
+    id_cadastro = row.get("id_cadastro")
+    if id_cadastro is not None and pd.notna(id_cadastro) and int(id_cadastro):
+        st.caption("Quem pediu é membro: a resposta já aparece na Área do membro, em 'Meus pedidos'.")
+    st.caption("Envio manual: nada é disparado automaticamente.")
+    painel_envio_manual(
+        f"resp_pedido_{id_pedido}",
+        "" if pd.isna(row.get("telefone")) else str(row.get("telefone") or ""),
+        resposta_salva,
+        CANAIS_RESPOSTA,
+        lambda canal: marcar_resposta_enviada(slug, id_pedido, canal),
+        rotulo_registrar="Marcar resposta como enviada",
+    )
 
 
 def _render_agenda(slug):
