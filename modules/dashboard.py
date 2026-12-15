@@ -16,6 +16,7 @@ from data.repository import (
     carregar_cadastros,
     carregar_lancamentos,
     obter_config_igreja,
+    obter_permissoes_usuario,
     senha_pastoral_configurada,
 )
 from utils.helpers import cabecalho_modulo, formatar_moeda, gerar_csv, slug_da_sessao
@@ -1446,6 +1447,23 @@ def _card(titulo, valor, nota="", icone=None, cor=None):
     )
 
 
+def _aba_pastoral_liberada(slug):
+    """A aba aparece para a igreja e para os usuarios liberados em Minha Conta >
+    Controle de acessos. A senha pastoral continua sendo exigida depois disso."""
+    modo = st.session_state.get("modo", "")
+    if modo == "igreja":
+        return True
+    usuario = st.session_state.get(modo) if modo else None
+    id_usuario = usuario.get("id") if isinstance(usuario, dict) else None
+    if not id_usuario:
+        return False
+    try:
+        return "acompanhamento_pastoral" in obter_permissoes_usuario(slug, modo, id_usuario)
+    except Exception:
+        LOGGER.exception("Falha ao verificar o acesso ao acompanhamento pastoral.")
+        return False
+
+
 def _autorizacao_pastoral(slug):
     chave = _sk("pastoral_ate", slug)
     agora = datetime.datetime.now().timestamp()
@@ -2079,11 +2097,11 @@ def render():
 
     dizimo_mes, _, _ = _totais_dizimo(ref)
 
-    dashboard_restrito = st.session_state.get("modo") == "pastor_auxiliar"
-    if dashboard_restrito:
+    pastoral_liberada = _aba_pastoral_liberada(slug)
+    if not pastoral_liberada:
         st.info(
-            "Acesso de Pastor Auxiliar: as áreas Saúde Financeira, Qualidade "
-            "e Acompanhamento Pastoral não estão disponíveis neste perfil."
+            "A aba Acompanhamento Pastoral não está liberada para este usuário. "
+            "O administrador da igreja pode liberar em Minha Conta → Usuários e acessos."
         )
 
     _legenda_cores()
@@ -2110,10 +2128,11 @@ def render():
               f"{qtd_diz} de {membros_n} membros ativos",
               icone="volunteer_activism", cor="#534AB7")
 
-    tab_visao, tab_despesas, tab_receitas, tab_pastoral = st.tabs([
-        "Visão Executiva", "Despesas", "Receitas",
-        "Acompanhamento Pastoral",
-    ])
+    nomes_abas = ["Visão Executiva", "Despesas", "Receitas"]
+    if pastoral_liberada:
+        nomes_abas.append("Acompanhamento Pastoral")
+    abas = st.tabs(nomes_abas)
+    tab_visao, tab_despesas, tab_receitas = abas[:3]
 
     with tab_visao:
         _secao_dashboard(
@@ -2302,10 +2321,11 @@ def render():
                 config=CONFIG_PLOTLY,
             )
 
-    with tab_pastoral:
-        if dashboard_restrito:
-            st.warning("Área não disponível para o perfil Pastor Auxiliar.")
-            return
+    # A exportacao do fim da pagina traz o nome de quem contribuiu: segue a mesma regra.
+    if not pastoral_liberada:
+        return
+
+    with abas[3]:
         st.warning(
             "Área restrita. Exibe dados individuais de contribuição. "
             "Acesse somente quando necessário e não compartilhe exportações sem autorização."

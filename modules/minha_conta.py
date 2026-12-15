@@ -45,6 +45,7 @@ MODULOS_LIBERAVEIS = {
     "lancamentos": "Lançamentos",
     "relatorios": "Relatórios",
     "dashboard": "Dashboard",
+    "acompanhamento_pastoral": "Acompanhamento Pastoral (aba do Dashboard)",
     "geo_frequencia": "Monitoramento Geo",
     "ebd": "Escola Bíblica",
     "gfc": "Grupos Familiares",
@@ -414,8 +415,22 @@ def _render_controle_acessos(slug):
             format_func=lambda chave: MODULOS_LIBERAVEIS.get(chave, chave),
             help="Permissões padrão do perfil continuam ativas. Aqui você adiciona apenas liberações extras.",
         )
+        st.caption(
+            "O Acompanhamento Pastoral mostra contribuições individuais dos membros. "
+            "Além da liberação aqui, o usuário precisa informar a senha pastoral."
+        )
         if st.form_submit_button("Salvar controle de acesso", type="primary"):
             try:
+                # O pastor auxiliar ja tem o Dashboard no perfil padrao.
+                if (
+                    "acompanhamento_pastoral" in modulos
+                    and "dashboard" not in modulos
+                    and tipo_login != "pastor_auxiliar"
+                ):
+                    raise ValueError(
+                        "O Acompanhamento Pastoral é uma aba do Dashboard. "
+                        "Libere também o módulo Dashboard para este usuário."
+                    )
                 atualizar_situacao_acesso_usuario(slug, tipo_login, id_usuario, situacao)
                 salvar_permissoes_usuario(slug, tipo_login, id_usuario, modulos)
                 st.success("Controle de acesso atualizado.")
