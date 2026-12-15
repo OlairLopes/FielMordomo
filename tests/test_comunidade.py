@@ -318,3 +318,16 @@ def test_manifest_tem_atalhos_para_area_do_membro_e_mural():
         manifest = json.load(arquivo)
     urls = {a["url"] for a in manifest.get("shortcuts", [])}
     assert urls == {"/?pagina=area-membro", "/?pagina=mural"}
+
+
+def test_area_do_membro_usa_o_mesmo_tamanho_de_cartaz_da_agenda():
+    import inspect
+
+    from modules import area_membro, institucional
+
+    assert "max-height: 520px" in institucional.CSS_CARDS_AGENDA
+    assert ".fm-event-poster img" in institucional.CSS_CARDS_AGENDA
+    fonte = inspect.getsource(area_membro.render_publico_area)
+    assert "CSS_CARDS_AGENDA" in fonte
+    fonte_agenda = inspect.getsource(institucional._render_agenda_publica)
+    assert "CSS_CARDS_AGENDA" in fonte_agenda

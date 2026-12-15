@@ -1229,70 +1229,8 @@ def _cartaz_evento_html(slug, id_evento):
     )
 
 
-def _render_cards_eventos(df, titulo, slug=None):
-    st.markdown(f"### {titulo}")
-    if df.empty:
-        st.info("Nenhum evento encontrado.")
-        return
-    for _, row in df.iterrows():
-        data = html.escape(_fmt_data_evento(row.get("data", "")))
-        hora_inicio = html.escape(str(row.get("hora_inicio", "") or ""))
-        hora_fim = html.escape(str(row.get("hora_fim", "") or ""))
-        horario = hora_inicio if not hora_fim else f"{hora_inicio} as {hora_fim}"
-        horario = html.escape(horario)
-        titulo_evento = html.escape(str(row.get("titulo", "") or "Evento"))
-        local = html.escape(str(row.get("local", "") or "Local a confirmar"))
-        departamento = html.escape(str(row.get("departamento", "") or ""))
-        descricao = html.escape(str(row.get("descricao", "") or ""))
-        visibilidade = html.escape(str(row.get("visibilidade", "") or "Público"))
-        responsavel = html.escape(str(row.get("responsavel", "") or ""))
-        contato = html.escape(str(row.get("contato", "") or ""))
-        cartaz_html = ""
-        if int(row.get("tem_cartaz", 0) or 0) == 1:
-            cartaz_html = _cartaz_evento_html(slug, row.get("id_evento"))
-        meta_extra = ""
-        if departamento:
-            meta_extra += f"<span>{departamento}</span>"
-        if responsavel:
-            meta_extra += f"<span>Responsável: {responsavel}</span>"
-        if contato:
-            meta_extra += f"<span>Contato: {contato}</span>"
-        st.markdown(
-            _html_sem_indentacao(f"""
-            <div class="fm-event-card">
-                <div class="fm-event-date">
-                    <strong>{data}</strong>
-                    <small>{horario or "Horário a confirmar"}</small>
-                </div>
-                <div class="fm-event-body">
-                    {cartaz_html}
-                    <div class="fm-event-top">
-                        <div class="fm-event-title">{titulo_evento}</div>
-                        <span>{visibilidade}</span>
-                    </div>
-                    <p class="fm-event-local">{local}</p>
-                    <p>{descricao}</p>
-                    <div class="fm-event-meta">{meta_extra}</div>
-                </div>
-            </div>
-            """),
-            unsafe_allow_html=True,
-        )
-
-
-def _render_agenda_publica():
-    from data.repository import (
-        limite_publico_atingido,
-        listar_eventos_publicos,
-        listar_igrejas,
-        MENSAGEM_LIMITE_PUBLICO,
-        registrar_uso_publico,
-        validar_membro_eventos_por_cpf,
-    )
-
-    st.markdown(
-        """
-        <style>
+CSS_CARDS_AGENDA = """
+<style>
             .fm-event-card {
                 display: grid;
                 grid-template-columns: 150px 1fr;
@@ -1401,6 +1339,73 @@ def _render_agenda_publica():
                 }
             }
         </style>
+"""
+
+
+def _render_cards_eventos(df, titulo, slug=None):
+    st.markdown(f"### {titulo}")
+    if df.empty:
+        st.info("Nenhum evento encontrado.")
+        return
+    for _, row in df.iterrows():
+        data = html.escape(_fmt_data_evento(row.get("data", "")))
+        hora_inicio = html.escape(str(row.get("hora_inicio", "") or ""))
+        hora_fim = html.escape(str(row.get("hora_fim", "") or ""))
+        horario = hora_inicio if not hora_fim else f"{hora_inicio} as {hora_fim}"
+        horario = html.escape(horario)
+        titulo_evento = html.escape(str(row.get("titulo", "") or "Evento"))
+        local = html.escape(str(row.get("local", "") or "Local a confirmar"))
+        departamento = html.escape(str(row.get("departamento", "") or ""))
+        descricao = html.escape(str(row.get("descricao", "") or ""))
+        visibilidade = html.escape(str(row.get("visibilidade", "") or "Público"))
+        responsavel = html.escape(str(row.get("responsavel", "") or ""))
+        contato = html.escape(str(row.get("contato", "") or ""))
+        cartaz_html = ""
+        if int(row.get("tem_cartaz", 0) or 0) == 1:
+            cartaz_html = _cartaz_evento_html(slug, row.get("id_evento"))
+        meta_extra = ""
+        if departamento:
+            meta_extra += f"<span>{departamento}</span>"
+        if responsavel:
+            meta_extra += f"<span>Responsável: {responsavel}</span>"
+        if contato:
+            meta_extra += f"<span>Contato: {contato}</span>"
+        st.markdown(
+            _html_sem_indentacao(f"""
+            <div class="fm-event-card">
+                <div class="fm-event-date">
+                    <strong>{data}</strong>
+                    <small>{horario or "Horário a confirmar"}</small>
+                </div>
+                <div class="fm-event-body">
+                    {cartaz_html}
+                    <div class="fm-event-top">
+                        <div class="fm-event-title">{titulo_evento}</div>
+                        <span>{visibilidade}</span>
+                    </div>
+                    <p class="fm-event-local">{local}</p>
+                    <p>{descricao}</p>
+                    <div class="fm-event-meta">{meta_extra}</div>
+                </div>
+            </div>
+            """),
+            unsafe_allow_html=True,
+        )
+
+
+def _render_agenda_publica():
+    from data.repository import (
+        limite_publico_atingido,
+        listar_eventos_publicos,
+        listar_igrejas,
+        MENSAGEM_LIMITE_PUBLICO,
+        registrar_uso_publico,
+        validar_membro_eventos_por_cpf,
+    )
+
+    st.markdown(
+        CSS_CARDS_AGENDA
+        + """
         <div class="fm-public-hero">
             <h1>Agenda da Igreja</h1>
             <p>
