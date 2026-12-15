@@ -186,6 +186,12 @@ def _render_formulario(slug):
         )
 
     nome_visitante = st.text_input("Nome do visitante", key=f"visitante_nome_{nonce}")
+    telefone = st.text_input(
+        "Telefone / WhatsApp do visitante",
+        placeholder="Opcional. Ex.: 62 99999-0000",
+        help="Usado para a igreja dar as boas-vindas e fazer o retorno depois da visita (tela Acolhimento).",
+        key=f"visitante_telefone_{nonce}",
+    )
 
     crente = st.radio(
         "Tipo de visitante: e crente?",
@@ -313,6 +319,7 @@ def _render_formulario(slug):
                 deseja_oracao_final,
                 observacoes,
                 congregacao=congregacao,
+                telefone=telefone,
             )
             st.success("Visitante registrado com sucesso.")
             st.session_state["visitante_form_nonce"] = nonce + 1
@@ -355,9 +362,9 @@ def _render_consulta(slug):
     exibir["deseja_oracao_final"] = exibir["deseja_oracao_final"].apply(_sim_nao)
     st.dataframe(
         exibir[[
-            "data", "departamento", "nome_visitante", "tipo_visitante",
+            "data", "departamento", "nome_visitante", "telefone", "tipo_visitante",
             "igreja_origem", "cidade", "estado", "congregacao", "denominacao",
-            "deseja_ser_apresentado", "deseja_oracao_final", "observacoes",
+            "deseja_ser_apresentado", "deseja_oracao_final", "observacoes", "retorno_status",
         ]],
         use_container_width=True,
         hide_index=True,

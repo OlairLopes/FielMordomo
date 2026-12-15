@@ -136,6 +136,11 @@ def listar_pedidos_oracao(slug, data_inicio=None, data_fim=None, status=""):
                        p.telefone, p.tipo_pedido, p.motivo_oracao, p.pedido,
                        p.privacidade, p.confidencial, p.deseja_visita,
                        p.id_slot, p.status, p.notificacao_status, p.criado_em,
+                       COALESCE(p.resposta,'') AS resposta,
+                       COALESCE(p.respondido_em,'') AS respondido_em,
+                       COALESCE(p.respondido_por,'') AS respondido_por,
+                       COALESCE(p.resposta_enviada_em,'') AS resposta_enviada_em,
+                       COALESCE(p.resposta_canal,'') AS resposta_canal,
                        a.data AS data_visita, a.hora_inicio, a.hora_fim, a.local
                 FROM pedidos_oracao p
                 LEFT JOIN agenda_pastoral a ON a.id_slot=p.id_slot

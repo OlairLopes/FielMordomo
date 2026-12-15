@@ -942,8 +942,17 @@ def _garantir_tabelas_visitantes(conn):
             ON visitantes_cultos(departamento);
     """)
     cols = [r[1] for r in conn.execute("PRAGMA table_info(visitantes_cultos)").fetchall()]
-    if "congregacao" not in cols:
-        conn.execute("ALTER TABLE visitantes_cultos ADD COLUMN congregacao TEXT DEFAULT ''")
+    # Contato do visitante e retorno depois da visita (acolhimento).
+    for coluna, tipo in (
+        ("congregacao", "TEXT DEFAULT ''"),
+        ("telefone", "TEXT DEFAULT ''"),
+        ("retorno_status", "TEXT DEFAULT 'Pendente'"),
+        ("retorno_data", "TEXT DEFAULT ''"),
+        ("retorno_observacao", "TEXT DEFAULT ''"),
+        ("retorno_por", "TEXT DEFAULT ''"),
+    ):
+        if coluna not in cols:
+            conn.execute(f"ALTER TABLE visitantes_cultos ADD COLUMN {coluna} {tipo}")
 
 
 def _garantir_tabelas_obreiros(conn):
@@ -1043,9 +1052,48 @@ def _garantir_tabelas_pedidos_oracao(conn):
         ("congregacao", "TEXT DEFAULT ''"),
         ("motivo_oracao", "TEXT DEFAULT ''"),
         ("privacidade", "TEXT NOT NULL DEFAULT 'Pastor'"),
+        # Resposta da igreja para quem fez o pedido (oracao, aconselhamento, visita, gabinete).
+        ("resposta", "TEXT DEFAULT ''"),
+        ("respondido_em", "TEXT DEFAULT ''"),
+        ("respondido_por", "TEXT DEFAULT ''"),
+        ("resposta_enviada_em", "TEXT DEFAULT ''"),
+        ("resposta_canal", "TEXT DEFAULT ''"),
     ):
         if coluna not in cols:
             conn.execute(f"ALTER TABLE pedidos_oracao ADD COLUMN {coluna} {tipo}")
+
+
+def _garantir_tabelas_comunidade(conn):
+    """Mural de avisos e registro das boas-vindas (mesmo banco SQLite da igreja)."""
+    conn.executescript("""
+        CREATE TABLE IF NOT EXISTS avisos_igreja (
+            id_aviso      INTEGER PRIMARY KEY AUTOINCREMENT,
+            titulo        TEXT NOT NULL,
+            mensagem      TEXT NOT NULL,
+            publico       TEXT NOT NULL DEFAULT 'Membros',
+            fixado        INTEGER NOT NULL DEFAULT 0,
+            data_inicio   TEXT NOT NULL,
+            data_fim      TEXT DEFAULT '',
+            ativo         INTEGER NOT NULL DEFAULT 1,
+            autor         TEXT DEFAULT '',
+            criado_em     TEXT DEFAULT (datetime('now')),
+            atualizado_em TEXT DEFAULT (datetime('now'))
+        );
+        CREATE INDEX IF NOT EXISTS idx_avisos_igreja_datas
+            ON avisos_igreja(ativo, data_inicio, data_fim);
+
+        CREATE TABLE IF NOT EXISTS boas_vindas_registros (
+            id_registro INTEGER PRIMARY KEY AUTOINCREMENT,
+            origem      TEXT NOT NULL,
+            id_ref      INTEGER NOT NULL,
+            nome        TEXT DEFAULT '',
+            canal       TEXT DEFAULT '',
+            observacao  TEXT DEFAULT '',
+            registrado_por TEXT DEFAULT '',
+            criado_em   TEXT DEFAULT (datetime('now')),
+            UNIQUE(origem, id_ref)
+        );
+    """)
 
 
 def _garantir_tabelas_eventos(conn):
