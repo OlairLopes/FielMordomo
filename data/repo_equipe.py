@@ -1,10 +1,12 @@
 """Dominio: equipe."""
+import datetime
 import sqlite3
 from data import repo_base as _base
 from data.repo_base import (
-    CHAVE_SENHA_PASTORAL, _autenticacao_bloqueada, _conn, _garantir_colunas_cadastros,
-    _garantir_tabela_config_igreja, _garantir_tabela_pastores_auxiliares, _garantir_tabela_recepcao,
-    _garantir_tabela_secretarios_gerais, _garantir_tabelas_pedidos_oracao,
+    CHAVE_SENHA_PASTORAL, TABELAS_ACESSO_USUARIOS, _autenticacao_bloqueada, _conn, _garantir_colunas_cadastros,
+    _garantir_tabela_config_igreja, _garantir_tabela_pastores_auxiliares,
+    _garantir_tabela_permissoes_usuarios, _garantir_tabela_recepcao,
+    _garantir_tabela_secretarios_gerais, _garantir_tabelas_pedidos_oracao, _limpar_tentativas_login,
     _normalizar_usuario_login_secretario_geral, _normalizar_usuario_pastor_auxiliar,
     _normalizar_usuario_recepcao, _normalizar_usuario_secretario_geral, _read_sql_query_formatado,
     _registrar_resultado_login, _sincronizar_recepcao_automatica_conn, _tenant_db,
@@ -712,5 +714,122 @@ def autenticar_senha_pastoral(slug: str, senha: str) -> bool:
             (CHAVE_SENHA_PASTORAL,),
         ).fetchone()
         valido, _ = _verificar_senha(senha, row["valor"] if row else "")
+        _registrar_resultado_login(conn, chave_login, valido)
+    return valido
+
+
+# ---------------------------------------------------------------------------
+# Acompanhamento pastoral por usuario: cada usuario liberado tem senha propria e,
+# se o administrador quiser, um periodo de validade. A senha pastoral da igreja
+# (acima) vale so para o login da igreja.
+# ---------------------------------------------------------------------------
+def _hoje_local() -> datetime.date:
+    from utils.whatsapp_aniversarios import agora_local
+
+    return agora_local().date()
+
+
+def _data_iso(valor) -> str:
+    return datetime.date.fromisoformat(str(valor)).isoformat() if valor else ""
+
+
+def obter_acesso_pastoral(slug, tipo_login, id_usuario) -> dict:
+    """Situacao da liberacao: 'sem_liberacao', 'sem_senha', 'agendado',
+    'encerrado' ou 'vigente', com inicio e fim (ISO ou '')."""
+    db = _tenant_db(slug)
+    if not db.exists():
+        inicializar_tenant(slug)
+    with _conn(db) as conn:
+        _garantir_tabela_permissoes_usuarios(conn)
+        liberado = conn.execute(
+            """SELECT 1 FROM permissoes_usuarios
+               WHERE tipo_login=? AND id_usuario=? AND permitido=1
+                 AND modulo='acompanhamento_pastoral'""",
+            (tipo_login, int(id_usuario)),
+        ).fetchone()
+        row = conn.execute(
+            "SELECT inicio, fim FROM acessos_pastorais WHERE tipo_login=? AND id_usuario=?",
+            (tipo_login, int(id_usuario)),
+        ).fetchone()
+    inicio, fim = (row["inicio"], row["fim"]) if row else ("", "")
+    hoje = _hoje_local().isoformat()
+    if not liberado:
+        situacao = "sem_liberacao"
+    elif not row:
+        situacao = "sem_senha"
+    elif inicio and hoje < inicio:
+        situacao = "agendado"
+    elif fim and hoje > fim:
+        situacao = "encerrado"
+    else:
+        situacao = "vigente"
+    return {"situacao": situacao, "inicio": inicio, "fim": fim}
+
+
+def salvar_acesso_pastoral(
+    slug, tipo_login, id_usuario, inicio=None, fim=None, nova_senha="", senha_igreja="",
+):
+    """Grava o periodo e, se informada, a senha individual. Trocar a senha exige a
+    senha principal da igreja, como na senha pastoral do pastor."""
+    if tipo_login not in TABELAS_ACESSO_USUARIOS:
+        raise ValueError("Tipo de login invalido.")
+    id_usuario = int(id_usuario)
+    inicio, fim = _data_iso(inicio), _data_iso(fim)
+    if inicio and fim and inicio > fim:
+        raise ValueError("A data final deve ser igual ou posterior à data inicial.")
+
+    senha_hash = ""
+    if nova_senha:
+        erros = validar_nova_senha(nova_senha)
+        if erros:
+            raise ValueError(" ".join(erros))
+        if not autenticar_igreja(slug, senha_igreja):
+            raise ValueError("Senha principal da igreja incorreta.")
+        if nova_senha == senha_igreja:
+            raise ValueError("A senha do usuário deve ser diferente da senha principal.")
+        do_pastor, _ = _verificar_senha(
+            nova_senha, obter_config_igreja(slug, CHAVE_SENHA_PASTORAL, "")
+        )
+        if do_pastor:
+            raise ValueError("A senha do usuário deve ser diferente da senha pastoral do pastor.")
+        senha_hash = hash_senha(nova_senha)
+
+    db = _tenant_db(slug)
+    if not db.exists():
+        inicializar_tenant(slug)
+    with _conn(db) as conn:
+        _garantir_tabela_permissoes_usuarios(conn)
+        if senha_hash:
+            conn.execute(
+                """INSERT OR REPLACE INTO acessos_pastorais
+                   (tipo_login, id_usuario, senha_hash, inicio, fim)
+                   VALUES (?, ?, ?, ?, ?)""",
+                (tipo_login, id_usuario, senha_hash, inicio, fim),
+            )
+            _limpar_tentativas_login(conn, f"pastoral:{tipo_login}:{id_usuario}")
+            return
+        cur = conn.execute(
+            """UPDATE acessos_pastorais
+               SET inicio=?, fim=?, atualizado_em=datetime('now')
+               WHERE tipo_login=? AND id_usuario=?""",
+            (inicio, fim, tipo_login, id_usuario),
+        )
+        if cur.rowcount == 0:
+            raise ValueError("Defina a senha pastoral deste usuário.")
+
+
+def autenticar_acesso_pastoral(slug, tipo_login, id_usuario, senha) -> bool:
+    """Confere a senha individual. So vale com a liberacao vigente."""
+    if obter_acesso_pastoral(slug, tipo_login, id_usuario)["situacao"] != "vigente":
+        return False
+    chave_login = f"pastoral:{tipo_login}:{int(id_usuario)}"
+    with _conn(_tenant_db(slug)) as conn:
+        if _autenticacao_bloqueada(conn, chave_login):
+            return False
+        row = conn.execute(
+            "SELECT senha_hash FROM acessos_pastorais WHERE tipo_login=? AND id_usuario=?",
+            (tipo_login, int(id_usuario)),
+        ).fetchone()
+        valido, _ = _verificar_senha(senha, row["senha_hash"] if row else "")
         _registrar_resultado_login(conn, chave_login, valido)
     return valido

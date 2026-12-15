@@ -1112,6 +1112,15 @@ def _garantir_tabela_permissoes_usuarios(conn):
         );
         CREATE INDEX IF NOT EXISTS idx_permissoes_usuarios_lookup
             ON permissoes_usuarios(tipo_login, id_usuario, permitido);
+        CREATE TABLE IF NOT EXISTS acessos_pastorais (
+            tipo_login    TEXT NOT NULL,
+            id_usuario    INTEGER NOT NULL,
+            senha_hash    TEXT NOT NULL,
+            inicio        TEXT NOT NULL DEFAULT '',
+            fim           TEXT NOT NULL DEFAULT '',
+            atualizado_em TEXT DEFAULT (datetime('now')),
+            PRIMARY KEY (tipo_login, id_usuario)
+        );
     """)
 
 
