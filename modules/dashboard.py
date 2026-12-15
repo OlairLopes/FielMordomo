@@ -12,14 +12,15 @@ LOGGER = logging.getLogger(__name__)
 
 from data.repository import (
     DIAS_DIZIMISTA_ATIVO_DEFAULT,
+    autenticar_acesso_pastoral,
     autenticar_senha_pastoral,
     carregar_cadastros,
     carregar_lancamentos,
+    obter_acesso_pastoral,
     obter_config_igreja,
-    obter_permissoes_usuario,
     senha_pastoral_configurada,
 )
-from utils.helpers import cabecalho_modulo, formatar_moeda, gerar_csv, slug_da_sessao
+from utils.helpers import cabecalho_modulo, formatar_data, formatar_moeda, gerar_csv, slug_da_sessao
 
 
 CORES = {
@@ -1447,21 +1448,42 @@ def _card(titulo, valor, nota="", icone=None, cor=None):
     )
 
 
-def _aba_pastoral_liberada(slug):
-    """A aba aparece para a igreja e para os usuarios liberados em Minha Conta >
-    Controle de acessos. A senha pastoral continua sendo exigida depois disso."""
+def _acesso_pastoral(slug):
+    """Situacao da aba Acompanhamento Pastoral para quem esta logado. A igreja
+    sempre ve; os demais dependem da liberacao (e do periodo) definida em
+    Minha Conta > Controle de acessos."""
     modo = st.session_state.get("modo", "")
     if modo == "igreja":
-        return True
+        return {"situacao": "vigente", "inicio": "", "fim": ""}
+    negado = {"situacao": "sem_liberacao", "inicio": "", "fim": ""}
     usuario = st.session_state.get(modo) if modo else None
     id_usuario = usuario.get("id") if isinstance(usuario, dict) else None
     if not id_usuario:
-        return False
+        return negado
     try:
-        return "acompanhamento_pastoral" in obter_permissoes_usuario(slug, modo, id_usuario)
+        return obter_acesso_pastoral(slug, modo, id_usuario)
     except Exception:
         LOGGER.exception("Falha ao verificar o acesso ao acompanhamento pastoral.")
-        return False
+        return negado
+
+
+def _aviso_acesso_pastoral(acesso):
+    """Explica a quem nao ve a aba por que ela nao aparece."""
+    onde = "Minha Conta → Usuários e acessos"
+    if acesso["situacao"] == "agendado":
+        st.info(f"Seu acesso ao Acompanhamento Pastoral começa em {formatar_data(acesso['inicio'])}.")
+    elif acesso["situacao"] == "encerrado":
+        st.info(f"Seu acesso ao Acompanhamento Pastoral terminou em {formatar_data(acesso['fim'])}.")
+    elif acesso["situacao"] == "sem_senha":
+        st.info(
+            "O Acompanhamento Pastoral foi liberado para você, mas falta a sua senha pastoral. "
+            f"Peça ao administrador da igreja para defini-la em {onde}."
+        )
+    else:
+        st.info(
+            "A aba Acompanhamento Pastoral não está liberada para este usuário. "
+            f"O administrador da igreja pode liberar em {onde}."
+        )
 
 
 def _autorizacao_pastoral(slug):
@@ -1470,16 +1492,24 @@ def _autorizacao_pastoral(slug):
     if st.session_state.get(chave, 0) > agora:
         return True
     st.session_state.pop(chave, None)
-    if not senha_pastoral_configurada(slug):
+    modo = st.session_state.get("modo", "")
+    if modo == "igreja" and not senha_pastoral_configurada(slug):
         st.info(
             "Cadastre uma senha exclusiva para o acompanhamento pastoral "
             "na página Minha Conta."
         )
         return False
     with st.form(_sk("pastoral_form", slug)):
-        senha = st.text_input("Senha do acompanhamento pastoral", type="password")
+        senha = st.text_input(
+            "Senha do acompanhamento pastoral" if modo == "igreja" else "Sua senha pastoral",
+            type="password",
+        )
         if st.form_submit_button("Acessar acompanhamento pastoral", type="primary"):
-            if autenticar_senha_pastoral(slug, senha):
+            if modo == "igreja":
+                valida = autenticar_senha_pastoral(slug, senha)
+            else:
+                valida = autenticar_acesso_pastoral(slug, modo, st.session_state[modo]["id"], senha)
+            if valida:
                 st.session_state[chave] = agora + 5 * 60
                 st.rerun()
             else:
@@ -2097,12 +2127,10 @@ def render():
 
     dizimo_mes, _, _ = _totais_dizimo(ref)
 
-    pastoral_liberada = _aba_pastoral_liberada(slug)
+    acesso_pastoral = _acesso_pastoral(slug)
+    pastoral_liberada = acesso_pastoral["situacao"] == "vigente"
     if not pastoral_liberada:
-        st.info(
-            "A aba Acompanhamento Pastoral não está liberada para este usuário. "
-            "O administrador da igreja pode liberar em Minha Conta → Usuários e acessos."
-        )
+        _aviso_acesso_pastoral(acesso_pastoral)
 
     _legenda_cores()
 

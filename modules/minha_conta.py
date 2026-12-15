@@ -1,3 +1,4 @@
+import datetime
 import logging
 
 import streamlit as st
@@ -19,10 +20,12 @@ from data.repository import (
     listar_recepcao_usuarios,
     listar_secretarios_gerais,
     listar_subcategorias_despesa,
+    obter_acesso_pastoral,
     obter_cadastro_igreja,
     obter_config_igreja,
     obter_permissoes_usuario,
     redefinir_senha_acesso_usuario,
+    salvar_acesso_pastoral,
     salvar_pastor_auxiliar,
     salvar_permissoes_usuario,
     salvar_recepcao_usuario,
@@ -33,7 +36,7 @@ from data.repository import (
     validar_nova_senha,
 )
 from data.models import limpar_documento, validar_cnpj
-from utils.helpers import slug_da_sessao
+from utils.helpers import formatar_data, slug_da_sessao
 from utils.planos import obter_plano
 from utils.helpers import cabecalho_modulo
 
@@ -368,6 +371,27 @@ def _render_secao_acesso_restrito(slug, op_membros, df_membros, config, divisor=
         st.info(config["vazio"])
 
 
+def _data_ou_none(iso):
+    return datetime.date.fromisoformat(iso) if iso else None
+
+
+def _status_acesso_pastoral(acesso):
+    inicio, fim = formatar_data(acesso["inicio"]), formatar_data(acesso["fim"])
+    if acesso["situacao"] == "vigente":
+        ate = f"até {fim}" if acesso["fim"] else "sem data para terminar"
+        st.success(f"Acompanhamento Pastoral liberado para este usuário, {ate}.")
+    elif acesso["situacao"] == "agendado":
+        ate = f" e vai até {fim}" if acesso["fim"] else ""
+        st.info(f"O acesso ao Acompanhamento Pastoral começa em {inicio}{ate}.")
+    elif acesso["situacao"] == "encerrado":
+        st.warning(f"O acesso ao Acompanhamento Pastoral terminou em {fim}.")
+    elif acesso["situacao"] == "sem_senha":
+        st.warning(
+            "O Acompanhamento Pastoral está marcado, mas este usuário ainda não tem senha "
+            "pastoral. Defina a senha abaixo para o acesso funcionar."
+        )
+
+
 def _render_controle_acessos(slug):
     st.divider()
     st.markdown("### Controle de acessos")
@@ -400,6 +424,14 @@ def _render_controle_acessos(slug):
     tipo_login = row["tipo_login"]
     id_usuario = int(row["id_usuario"])
     permissoes_atuais = obter_permissoes_usuario(slug, tipo_login, id_usuario)
+    acesso_pastoral = obter_acesso_pastoral(slug, tipo_login, id_usuario)
+
+    if st.session_state.pop("controle_acesso_salvo", False):
+        st.success("Controle de acesso atualizado.")
+    _status_acesso_pastoral(acesso_pastoral)
+    # Muda a cada gravacao para esvaziar os campos de senha.
+    versao = st.session_state.setdefault("controle_acesso_versao", 0)
+    sufixo = f"{tipo_login}_{id_usuario}_{versao}"
 
     with st.form(f"form_controle_acesso_{tipo_login}_{id_usuario}"):
         situacao_atual = row.get("situacao") if row.get("situacao") in SITUACOES_ACESSO else "Ativo"
@@ -415,9 +447,33 @@ def _render_controle_acessos(slug):
             format_func=lambda chave: MODULOS_LIBERAVEIS.get(chave, chave),
             help="Permissões padrão do perfil continuam ativas. Aqui você adiciona apenas liberações extras.",
         )
+        st.markdown("**Acompanhamento Pastoral: período e senha**")
         st.caption(
-            "O Acompanhamento Pastoral mostra contribuições individuais dos membros. "
-            "Além da liberação aqui, o usuário precisa informar a senha pastoral."
+            "Preencha só se marcou o Acompanhamento Pastoral acima. Ele mostra contribuições "
+            "individuais dos membros, por isso cada usuário tem a própria senha. "
+            "Sem datas, o acesso vale até você desmarcar."
+        )
+        c1, c2 = st.columns(2)
+        inicio = c1.date_input(
+            "Liberar de", value=_data_ou_none(acesso_pastoral["inicio"]),
+            format="DD/MM/YYYY", key=f"pastoral_inicio_{sufixo}",
+        )
+        fim = c2.date_input(
+            "Até (inclusive)", value=_data_ou_none(acesso_pastoral["fim"]),
+            format="DD/MM/YYYY", key=f"pastoral_fim_{sufixo}",
+        )
+        c3, c4 = st.columns(2)
+        senha_pastoral = c3.text_input(
+            "Senha pastoral deste usuário", type="password", key=f"pastoral_senha_{sufixo}",
+            help="Mínimo de 15 caracteres. Deixe em branco para manter a atual.",
+        )
+        confirma_pastoral = c4.text_input(
+            "Confirmar senha pastoral deste usuário", type="password",
+            key=f"pastoral_confirma_{sufixo}",
+        )
+        senha_igreja = st.text_input(
+            "Senha principal da igreja", type="password", key=f"pastoral_igreja_{sufixo}",
+            help="Necessária só para definir ou trocar a senha pastoral do usuário.",
         )
         if st.form_submit_button("Salvar controle de acesso", type="primary"):
             try:
@@ -431,9 +487,25 @@ def _render_controle_acessos(slug):
                         "O Acompanhamento Pastoral é uma aba do Dashboard. "
                         "Libere também o módulo Dashboard para este usuário."
                     )
+                if "acompanhamento_pastoral" in modulos:
+                    if senha_pastoral != confirma_pastoral:
+                        raise ValueError("A senha pastoral e a confirmação não coincidem.")
+                    # Quem ja estava marcado sem senha pode ser bloqueado ou editado sem
+                    # definir uma: a aba segue fechada para ele ate a senha existir.
+                    pendente = acesso_pastoral["situacao"] == "sem_senha"
+                    if senha_pastoral or inicio or fim or not pendente:
+                        salvar_acesso_pastoral(
+                            slug, tipo_login, id_usuario, inicio, fim, senha_pastoral, senha_igreja,
+                        )
+                elif senha_pastoral:
+                    raise ValueError(
+                        "Para definir a senha pastoral, marque também o Acompanhamento "
+                        "Pastoral em Módulos extras liberados."
+                    )
                 atualizar_situacao_acesso_usuario(slug, tipo_login, id_usuario, situacao)
                 salvar_permissoes_usuario(slug, tipo_login, id_usuario, modulos)
-                st.success("Controle de acesso atualizado.")
+                st.session_state["controle_acesso_salvo"] = True
+                st.session_state["controle_acesso_versao"] = versao + 1
                 st.rerun()
             except Exception as exc:
                 logging.exception("minha_conta._render_controle_acessos: erro tratado")
@@ -884,8 +956,9 @@ def _aba_acessos(slug):
 def _aba_senhas(slug):
     st.markdown("### Senha do acompanhamento pastoral")
     st.caption(
-        "Cadastre uma senha exclusiva para proteger os dados individuais de contribuição. "
-        "Ela deve ser diferente da senha principal da igreja."
+        "Esta é a senha do pastor, usada no login da igreja para abrir os dados individuais "
+        "de contribuição. Ela deve ser diferente da senha principal. Os demais usuários têm "
+        "senha própria, definida em Usuários e acessos → Controle de acessos."
     )
     try:
         pastoral_configurada = senha_pastoral_configurada(slug)

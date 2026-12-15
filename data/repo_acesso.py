@@ -219,6 +219,12 @@ def salvar_permissoes_usuario(slug, tipo_login, id_usuario, modulos):
                    VALUES (?, ?, ?, 1)""",
                 (tipo_login, id_usuario, modulo),
             )
+        if "acompanhamento_pastoral" not in modulos:
+            # Retirar a liberacao apaga tambem o periodo e a senha individual.
+            conn.execute(
+                "DELETE FROM acessos_pastorais WHERE tipo_login=? AND id_usuario=?",
+                (tipo_login, id_usuario),
+            )
 
 
 def listar_igrejas():
