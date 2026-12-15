@@ -107,6 +107,10 @@ def _chaves(slug):
 
 def render_publico_area():
     st.markdown(CSS_AREA, unsafe_allow_html=True)
+    # Mesmo tamanho dos cartazes e dos cards da Agenda publica.
+    from modules.institucional import CSS_CARDS_AGENDA
+
+    st.markdown(CSS_CARDS_AGENDA, unsafe_allow_html=True)
     st.markdown(
         '<div class="fm-public-hero"><h1>Área do membro</h1>'
         "<p>Informe o seu CPF para ver, num lugar só, a agenda da igreja, os avisos do mural "
