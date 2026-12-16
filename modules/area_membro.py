@@ -95,7 +95,7 @@ def html_pedidos(pedidos):
             f'<div class="fm-pedido-card"><h4>{esc(tipo)}{motivo}</h4>'
             f'<span class="fm-pedido-status">{esc(p.get("status") or "Novo")}</span>'
             f'<p>{esc(p.get("pedido"))}</p>'
-            f'<div class="fm-pedido-meta">Enviado em {esc(str(p.get("criado_em") or "")[:16])}</div>'
+            f'<div class="fm-pedido-meta">Enviado em {esc(horario_utc_para_brasilia(p.get("criado_em"), 16))}</div>'
             f"{resposta}</div>"
         )
     return "".join(partes)

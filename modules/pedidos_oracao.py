@@ -466,8 +466,14 @@ def _render_pedidos(slug):
         return
 
     st.metric("Pedidos no período", len(df))
+    # Horarios gravados em UTC (datetime('now')); mostra e exporta em horario de Brasilia.
+    # Copia so para exibicao: o df original segue em UTC para a tela de resposta, que converte por conta propria.
+    df_exibicao = df.copy()
+    for coluna in ("criado_em", "respondido_em", "resposta_enviada_em"):
+        if coluna in df_exibicao.columns:
+            df_exibicao[coluna] = df_exibicao[coluna].map(horario_utc_para_brasilia)
     st.dataframe(
-        df[[
+        df_exibicao[[
             "id_pedido", "criado_em", "congregacao", "nome_membro", "tipo_pedido",
             "motivo_oracao", "privacidade", "deseja_visita", "data_visita",
             "hora_inicio", "status", "notificacao_status", "respondido_em", "resposta_enviada_em",
@@ -477,7 +483,7 @@ def _render_pedidos(slug):
     )
     st.download_button(
         "Baixar pedidos CSV",
-        data=gerar_csv(df),
+        data=gerar_csv(df_exibicao),
         file_name="pedidos_oracao.csv",
         mime="text/csv",
     )

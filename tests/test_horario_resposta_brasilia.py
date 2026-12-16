@@ -51,3 +51,73 @@ def test_area_do_membro_converte_registro_antigo_em_utc():
                           "resposta": "Oramos", "respondido_em": "2026-12-15 13:00:00",
                           "criado_em": "2026-12-14 09:00:00", "motivo_oracao": ""}])
     assert "Resposta da igreja (2026-12-15 10:00)" in html
+
+
+def test_area_do_membro_mostra_enviado_em_no_horario_de_brasilia():
+    from modules.area_membro import html_pedidos
+
+    html = html_pedidos([{"tipo_pedido": "Pedido de oracao", "pedido": "p", "status": "Novo",
+                          "resposta": "", "respondido_em": "",
+                          "criado_em": "2026-12-16 01:30:00", "motivo_oracao": ""}])
+    assert "Enviado em 2026-12-15 22:30" in html
+
+
+def test_lista_e_csv_de_pedidos_em_brasilia_sem_converter_duas_vezes(banco, monkeypatch):
+    import modules.pedidos_oracao as po
+
+    slug = _igreja()
+    pid = repo.registrar_pedido_oracao(slug, None, "Oracao pela minha mae no hospital",
+                                       nome_manual="Rita", telefone_manual="62999990000")
+    repo.responder_pedido_oracao(slug, pid, "A igreja orou por voce.", respondido_por="Pastor")
+    repo.marcar_resposta_enviada(slug, pid, "WhatsApp (link manual)")
+    gravado = dict(repo.obter_pedido_oracao(slug, pid))
+
+    tabelas, csvs, textos = [], [], []
+
+    def escolha(rotulo, opcoes, **k):
+        if rotulo == "Status":
+            return "Todos"
+        if rotulo == "Abrir pedido":
+            return [o for o in opcoes if o != "Selecione"][0]
+        return opcoes[0]
+
+    def datas(rotulo, **k):
+        return datetime.date(2020, 1, 1) if "inicial" in rotulo.lower() else datetime.date(2030, 1, 1)
+
+    class Col:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def date_input(self, rotulo, **k):
+            return datas(rotulo)
+
+        def selectbox(self, rotulo, opcoes, **k):
+            return escolha(rotulo, opcoes, **k)
+
+    monkeypatch.setattr(po.st, "columns", lambda n: [Col() for _ in range(n)])
+    monkeypatch.setattr(po.st, "selectbox", escolha)
+    monkeypatch.setattr(po.st, "dataframe", lambda d, **k: tabelas.append(d.copy()))
+    monkeypatch.setattr(po.st, "download_button", lambda *a, **k: csvs.append(k.get("data")))
+    for nome in ("metric", "info", "markdown", "caption", "button", "rerun"):
+        monkeypatch.setattr(po.st, nome, lambda *a, **k: None)
+    monkeypatch.setattr(po.st, "success", lambda msg, **k: textos.append(str(msg)))
+    monkeypatch.setattr(po.st, "form", lambda *a, **k: Col())
+    monkeypatch.setattr(po.st, "text_area", lambda *a, **k: "")
+    monkeypatch.setattr(po.st, "form_submit_button", lambda *a, **k: False)
+    monkeypatch.setattr(po, "painel_envio_manual", lambda *a, **k: None)
+
+    po._render_pedidos(slug)
+
+    linha = tabelas[0].iloc[0]
+    for coluna in ("criado_em", "respondido_em", "resposta_enviada_em"):
+        assert linha[coluna] == horario_utc_para_brasilia(gravado[coluna]), coluna
+    csv = csvs[0].decode("utf-8-sig")
+    assert horario_utc_para_brasilia(gravado["respondido_em"]) in csv
+    # a tela de resposta usa o valor original e converte uma vez so
+    esperado = f"Resposta gravada em {horario_utc_para_brasilia(gravado['respondido_em'])} "
+    assert any(esperado in t for t in textos), textos
+    # banco continua em UTC
+    assert repo.obter_pedido_oracao(slug, pid)["respondido_em"] == gravado["respondido_em"]
