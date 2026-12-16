@@ -50,7 +50,14 @@ Dê dois cliques em `agente_facial\configurar_camera.bat`. A janela permite info
 - **Copiar link para o VLC:** copia o endereço da câmera sem a chave. O VLC pede o usuário (`admin`) e a chave ao abrir.
 - **RTSP ou RTMP:** use RTSP sempre que a câmera tiver. No RTMP, informe também o **IP deste computador**, que recebe as imagens (veja abaixo).
 - O MAC serve só para localizar e conferir a câmera; a tela não altera o MAC nem o IP do aparelho.
-- Depois de salvar, reinicie o agente para ele usar a nova câmera.
+- Depois de salvar, o agente que estiver rodando passa a usar a nova câmera em até 2 minutos.
+
+### Trocar a câmera pelo site
+
+O login da igreja vê a aba **Câmera** em Monitoramento Geo, com IP, MAC, porta e tipo de conexão. O agente busca essas alterações a cada 2 minutos e informa ao site se está recebendo imagem.
+
+- A chave de acesso **não** vai para o site. Se o MAC for o mesmo, o agente mantém a chave e só troca o endereço.
+- Se for outra câmera, a aba avisa que falta a chave: digite-a pela tela, neste computador. Até lá, o agente continua com a câmera anterior.
 
 ### Câmera sem RTSP (RTMP)
 

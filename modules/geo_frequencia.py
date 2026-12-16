@@ -46,6 +46,7 @@ from data.repository import (
     listar_geo_presencas,
     _tenant_db,
 )
+from modules import camera_entrada
 from utils.helpers import cabecalho_modulo, gerar_csv, slug_da_sessao, solicitar_autorizacao
 
 
@@ -2660,12 +2661,12 @@ def render():
     st.divider()
 
     # ═══ TABS ═════════════════════════════════════════════════════════
-    aba_evento, aba_checkin, aba_freq, aba_msg = st.tabs([
-        "📅 Eventos",
-        "📲 Check-in",
-        "📊 Presentes e ausentes",
-        "💬 Mensagens",
-    ])
+    nomes_abas = ["📅 Eventos", "📲 Check-in", "📊 Presentes e ausentes", "💬 Mensagens"]
+    # A camera muda o funcionamento da entrada: so o login da igreja ve a aba.
+    if st.session_state.get("modo") == "igreja":
+        nomes_abas.append("📷 Câmera")
+    abas = st.tabs(nomes_abas)
+    aba_evento, aba_checkin, aba_freq, aba_msg = abas[:4]
 
     with aba_evento:
         _render_eventos(slug)
@@ -2678,3 +2679,7 @@ def render():
 
     with aba_msg:
         _render_mensagens(slug)
+
+    if len(abas) > 4:
+        with abas[4]:
+            camera_entrada.render_aba(slug)

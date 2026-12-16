@@ -4,6 +4,7 @@ import time
 
 import cv2
 
+from agente_facial import camera_remota
 from agente_facial.api_cliente import ErroApi, RespostaInvalida
 from agente_facial.regras import Cooldown, escolher_evento
 from utils.reconhecimento_facial import identificar_membro
@@ -12,6 +13,8 @@ from utils.reconhecimento_facial_modelo import extrair_vetores
 LOGGER = logging.getLogger("agente_facial")
 INTERVALO_EVENTO_S = 30          # quanto tempo reaproveitar a consulta de eventos abertos
 ESPERA_RECONEXAO_S = 5
+INTERVALO_CAMERA_S = 120         # busca no site (e no config.json) se a camera mudou
+INTERVALO_MINIMO_STATUS_S = 15   # mudanca de situacao e avisada antes, com este intervalo
 ESPERA_RESPOSTA_INVALIDA_S = 60  # espera antes de tentar de novo quando a resposta nao e da API
 
 
@@ -49,12 +52,25 @@ def executar(cfg, banco, api, camera=abrir_camera, max_leituras=None) -> None:
     pausa_api_ate = 0.0  # enquanto a resposta nao for da API, nao consulta de novo
 
     cap = None
+    situacao, situacao_enviada, ultima_camera = "iniciando", None, None
     while True:
         if max_leituras is not None and leituras >= max_leituras:
             return
+        if cfg.caminho:
+            espera = INTERVALO_CAMERA_S if situacao == situacao_enviada else INTERVALO_MINIMO_STATUS_S
+            if ultima_camera is None or time.monotonic() - ultima_camera >= espera:
+                situacao_enviada = situacao
+                if camera_remota.atualizar(cfg, api, situacao):
+                    LOGGER.info("A camera mudou. Reconectando.")
+                    if cap is not None:
+                        cap.release()
+                        cap = None
+                    situacao = "iniciando"
+                ultima_camera = time.monotonic()
         if cap is None:
             cap = camera(cfg.rtsp_url)
             if cap is None:
+                situacao = "sem_imagem"
                 LOGGER.warning("Camera indisponivel. Nova tentativa em %ds.", ESPERA_RECONEXAO_S)
                 time.sleep(ESPERA_RECONEXAO_S)
                 continue
@@ -63,12 +79,14 @@ def executar(cfg, banco, api, camera=abrir_camera, max_leituras=None) -> None:
         ok, frame = cap.read()
         leituras += 1
         if not ok or frame is None:
+            situacao = "sem_imagem"
             LOGGER.warning("Falha ao ler a camera. Reconectando.")
             cap.release()
             cap = None
             time.sleep(ESPERA_RECONEXAO_S)
             continue
 
+        situacao = "ok"
         agora = time.monotonic()
         if agora - ultima_amostra < cfg.intervalo_amostragem_s:
             continue

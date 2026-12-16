@@ -32,5 +32,6 @@ from data.repo_leitura_biblica import *  # noqa: F401,F403
 from data.repo_contribuicoes import *  # noqa: F401,F403
 from data.repo_documentos import *  # noqa: F401,F403
 from data.repo_biometria import *  # noqa: F401,F403
+from data.repo_camera import *  # noqa: F401,F403
 from data.repo_ministerios import *  # noqa: F401,F403
 from data.repo_comunidade import *  # noqa: F401,F403

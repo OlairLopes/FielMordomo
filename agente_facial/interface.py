@@ -95,13 +95,21 @@ class JanelaCamera:
             entrada.grid(row=linha, column=1, sticky="we")
             if grupo is not None:
                 grupo += [nome, entrada]
+            if variavel is self.chave:
+                campo_chave = entrada
+        self.ver_chave = tk.BooleanVar(value=False)
+        mostrar = ttk.Checkbutton(
+            quadro, text="Mostrar a chave digitada", variable=self.ver_chave,
+            command=lambda: campo_chave.config(show="" if self.ver_chave.get() else "•"))
+        mostrar.grid(row=9, columnspan=2, sticky="w")
+        self.so_rtsp.append(mostrar)
         alta = ttk.Checkbutton(
             quadro, text="Alta resolução (use se os rostos ficarem pequenos)", variable=self.alta)
         alta.grid(row=8, columnspan=2, sticky="w", pady=6)
         self.so_rtsp.append(alta)
 
         barra = ttk.Frame(quadro)
-        barra.grid(row=9, columnspan=2, sticky="w", pady=6)
+        barra.grid(row=10, columnspan=2, sticky="w", pady=6)
         self.botoes = [
             ttk.Button(barra, text="Localizar pelo MAC", command=self.localizar),
             ttk.Button(barra, text="Testar câmera", command=self.testar),
@@ -112,9 +120,9 @@ class JanelaCamera:
             botao.grid(row=0, column=coluna, padx=(0, 8))
 
         self.mensagem = tk.Label(quadro, wraplength=LARGURA_PREVIA, justify="left", anchor="w")
-        self.mensagem.grid(row=10, columnspan=2, sticky="w", pady=6)
+        self.mensagem.grid(row=11, columnspan=2, sticky="w", pady=6)
         self.previa = tk.Label(quadro)
-        self.previa.grid(row=11, columnspan=2)
+        self.previa.grid(row=12, columnspan=2)
         self._ajustar_campos()
 
     def _ajustar_campos(self):
@@ -281,8 +289,8 @@ class JanelaCamera:
                         f"recebe as imagens (MediaMTX), em {camera.PASTA_MEDIAMTX}. "
                         "Veja o README do agente.", LARANJA)
             return
-        self.avisar("Configuração salva. Se o agente facial estiver rodando, reinicie-o para "
-                    "usar a nova câmera.", VERDE)
+        self.avisar("Configuração salva. Se o agente facial estiver rodando, ele passa a usar "
+                    "esta câmera em até 2 minutos.", VERDE)
 
 
 def abrir(caminho_config) -> None:

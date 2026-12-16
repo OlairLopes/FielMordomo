@@ -177,7 +177,7 @@ def dados_da_camera(dados: dict) -> dict:
     return camera
 
 
-def salvar_camera(caminho, url: str, mac: str, ip="", ip_computador="") -> None:
+def salvar_camera(caminho, url: str, mac: str, ip="", ip_computador="", versao=None) -> None:
     """Troca so os dados da camera; slug, chave da API e demais campos ficam."""
     caminho = Path(caminho)
     dados = ler_config(caminho)
@@ -185,6 +185,8 @@ def salvar_camera(caminho, url: str, mac: str, ip="", ip_computador="") -> None:
     dados["camera_mac"] = mac
     dados["camera_ip"] = ip
     dados["computador_ip"] = ip_computador
+    if versao is not None:  # ultima alteracao do site aplicada aqui
+        dados["camera_versao"] = versao
     temporario = caminho.with_name("config.json.tmp")
     try:
         temporario.write_text(json.dumps(dados, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
