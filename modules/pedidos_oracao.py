@@ -32,7 +32,7 @@ from data.repository import (
 )
 from modules.comunidade_ui import nome_igreja_sessao, painel_envio_manual, usuario_sessao
 from utils.helpers import gerar_csv, slug_da_sessao
-from utils.helpers import cabecalho_modulo
+from utils.helpers import cabecalho_modulo, horario_utc_para_brasilia
 
 
 LOGGER = logging.getLogger(__name__)
@@ -529,9 +529,9 @@ def _render_resposta(slug, row):
     st.markdown("#### Resposta da liderança" if lideranca else "#### Responder: a igreja orou")
     resposta_salva = str(row.get("resposta") or "")
     if resposta_salva:
-        st.success(f"Resposta gravada em {row.get('respondido_em') or '-'} por {row.get('respondido_por') or '-'}.")
+        st.success(f"Resposta gravada em {horario_utc_para_brasilia(row.get('respondido_em')) or '-'} por {row.get('respondido_por') or '-'}.")
         if row.get("resposta_enviada_em"):
-            st.caption(f"Enviada em {row['resposta_enviada_em']} ({row.get('resposta_canal') or '-'}).")
+            st.caption(f"Enviada em {horario_utc_para_brasilia(row['resposta_enviada_em'])} ({row.get('resposta_canal') or '-'}).")
     with st.form(f"form_resposta_pedido_{id_pedido}"):
         texto = st.text_area(
             "Mensagem para quem pediu",
