@@ -5,8 +5,10 @@ A exibicao (Area do membro e tela de resposta da lideranca) converte para Brasil
 sem mudar o que fica gravado no banco.
 """
 import datetime
+import sqlite3
 
-from tests.test_comunidade import _igreja, banco  # noqa: F401  (fixture banco)
+from tests.test_comunidade import _igreja, banco
+from data import repo_base  # noqa: F401  (fixture banco)
 from data import repository as repo
 from utils.helpers import horario_utc_para_brasilia
 
@@ -121,3 +123,65 @@ def test_lista_e_csv_de_pedidos_em_brasilia_sem_converter_duas_vezes(banco, monk
     assert any(esperado in t for t in textos), textos
     # banco continua em UTC
     assert repo.obter_pedido_oracao(slug, pid)["respondido_em"] == gravado["respondido_em"]
+
+
+def test_acolhimento_mostra_boas_vindas_no_horario_de_brasilia(banco, monkeypatch):
+    import modules.acolhimento as ac
+    from tests.test_comunidade import _membro, _visitante
+
+    slug = _igreja()
+    repo.listar_chegadas(slug, dias=60)  # marca a 1a abertura da tela
+    _membro(slug, "Joao Novo", "10000000002", telefone="62999998888")
+    vid = _visitante(slug, "Maria Visitante", telefone="62988887777")
+    assert repo.registrar_boas_vindas(slug, "Visitante", vid, "Maria Visitante", "WhatsApp (link manual)")
+    with sqlite3.connect(repo_base._tenant_db(slug)) as conn:
+        conn.execute("UPDATE boas_vindas_registros SET criado_em='2026-12-16 01:30:00'")
+
+    tabelas, textos, escolhas = [], [], {}
+
+    class Ctx:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def __getattr__(self, nome):
+            return lambda *a, **k: None
+
+    def escolha(rotulo, opcoes, **k):
+        if rotulo == "Dar boas-vindas para":
+            alvo = escolhas.get("alvo")
+            return next((o for o in opcoes if alvo and alvo in o), "Selecione")
+        return opcoes[0]
+
+    monkeypatch.setattr(ac.st, "columns", lambda n: [Ctx() for _ in range(n)])
+    monkeypatch.setattr(ac.st, "expander", lambda *a, **k: Ctx())
+    monkeypatch.setattr(ac.st, "form", lambda *a, **k: Ctx())
+    monkeypatch.setattr(ac.st, "selectbox", escolha)
+    Ctx.selectbox = lambda self, rotulo, opcoes, **k: escolha(rotulo, opcoes, **k)
+    monkeypatch.setattr(ac.st, "radio", lambda *a, **k: escolhas.get("mostrar", "Todos"))
+    Ctx.radio = lambda self, *a, **k: escolhas.get("mostrar", "Todos")
+    monkeypatch.setattr(ac.st, "dataframe", lambda d, **k: tabelas.append(d.copy()))
+    monkeypatch.setattr(ac.st, "success", lambda msg, **k: textos.append(str(msg)))
+    for nome in ("markdown", "caption", "info", "text_area", "form_submit_button"):
+        monkeypatch.setattr(ac.st, nome, lambda *a, **k: None)
+
+    escolhas["alvo"] = "Maria Visitante"
+    ac._render_boas_vindas(slug)
+    linha = tabelas[-1]
+    maria = linha[linha["nome"] == "Maria Visitante"].iloc[0]
+    assert maria["boas_vindas_em"] == "2026-12-15 22:30:00"
+    assert (linha[linha["nome"] == "Joao Novo"]["boas_vindas_em"] == "").all()
+    assert any("Boas-vindas já registradas em 2026-12-15 22:30:00" in t for t in textos), textos
+
+    # filtro de pendentes continua funcionando e a ordenacao (pendentes primeiro) nao muda
+    escolhas.update(alvo=None, mostrar="Pendentes")
+    ac._render_boas_vindas(slug)
+    pendentes = tabelas[-1]
+    assert "Maria Visitante" not in set(pendentes["nome"])
+    assert "Joao Novo" in set(pendentes["nome"])
+
+    # banco continua em UTC
+    with sqlite3.connect(repo_base._tenant_db(slug)) as conn:
+        assert conn.execute("SELECT criado_em FROM boas_vindas_registros").fetchone()[0] == "2026-12-16 01:30:00"

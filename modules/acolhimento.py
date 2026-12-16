@@ -21,7 +21,7 @@ from data.repository import (
     salvar_modelo_boas_vindas,
 )
 from modules.comunidade_ui import nome_igreja_sessao, painel_envio_manual, usuario_sessao
-from utils.helpers import cabecalho_modulo, formatar_data, slug_da_sessao
+from utils.helpers import cabecalho_modulo, formatar_data, horario_utc_para_brasilia, slug_da_sessao
 
 ROTULO_STATUS_RETORNO = {"Nao deseja contato": "Não deseja contato"}
 MENSAGEM_RETORNO_PADRAO = (
@@ -66,6 +66,9 @@ def _render_boas_vindas(slug):
         return
     exibir = df.copy()
     exibir["data_chegada"] = exibir["data_chegada"].apply(lambda v: formatar_data(v) if v else "")
+    # boas_vindas_em vem de criado_em, gravado em UTC (datetime('now')); mostra em horario de Brasilia.
+    # So na copia de exibicao: o filtro de pendentes e a ordenacao usam o df original.
+    exibir["boas_vindas_em"] = exibir["boas_vindas_em"].map(horario_utc_para_brasilia)
     st.dataframe(
         exibir[["origem", "nome", "telefone", "data_chegada", "motivo", "boas_vindas_em", "boas_vindas_canal"]],
         width="stretch", hide_index=True,
@@ -76,7 +79,7 @@ def _render_boas_vindas(slug):
         return
     pessoa = opcoes[escolha]
     if pessoa.get("boas_vindas_em"):
-        st.success(f"Boas-vindas já registradas em {pessoa['boas_vindas_em']} ({pessoa['boas_vindas_canal']}).")
+        st.success(f"Boas-vindas já registradas em {horario_utc_para_brasilia(pessoa['boas_vindas_em'])} ({pessoa['boas_vindas_canal']}).")
         return
     if int(pessoa.get("opt_out") or 0):
         st.warning("Este membro pediu para não receber mensagens. Faça as boas-vindas pessoalmente.")
