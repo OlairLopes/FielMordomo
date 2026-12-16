@@ -1349,6 +1349,9 @@ def _render_cards_eventos(df, titulo, slug=None):
         return
     for _, row in df.iterrows():
         data = html.escape(_fmt_data_evento(row.get("data", "")))
+        data_fim_evento = str(row.get("data_fim", "") or "").strip()
+        if data_fim_evento and data_fim_evento[:10] != str(row.get("data", "") or "")[:10]:
+            data += "<br>a " + html.escape(_fmt_data_evento(data_fim_evento))
         hora_inicio = html.escape(str(row.get("hora_inicio", "") or ""))
         hora_fim = html.escape(str(row.get("hora_fim", "") or ""))
         horario = hora_inicio if not hora_fim else f"{hora_inicio} as {hora_fim}"

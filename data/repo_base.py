@@ -1142,6 +1142,8 @@ def _garantir_tabelas_eventos(conn):
         ("cartaz_bytes", "BLOB"),
         ("cartaz_enviado_em", "TEXT DEFAULT ''"),
         ("atualizado_em", "TEXT DEFAULT ''"),
+        # Data de termino opcional (eventos de varios dias). Vazio = evento de um dia.
+        ("data_fim", "TEXT DEFAULT ''"),
     ):
         if coluna not in cols:
             conn.execute(f"ALTER TABLE eventos_igreja ADD COLUMN {coluna} {tipo}")
