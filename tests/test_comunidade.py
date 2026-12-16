@@ -331,3 +331,84 @@ def test_area_do_membro_usa_o_mesmo_tamanho_de_cartaz_da_agenda():
     assert "CSS_CARDS_AGENDA" in fonte
     fonte_agenda = inspect.getsource(institucional._render_agenda_publica)
     assert "CSS_CARDS_AGENDA" in fonte_agenda
+
+
+def _linhas_que_viram_bloco_de_codigo(markdown_fonte):
+    """Linhas que o Markdown mostra como codigo (bloco indentado com 4 espacos).
+
+    Regra do CommonMark usada pelo Streamlit: um bloco HTML como <style>...</style>
+    termina na primeira linha em branco. Depois disso, linha indentada com 4 ou
+    mais espacos vira bloco de codigo e o HTML aparece escrito na tela.
+    Dentro do bloco HTML, ou logo depois de um paragrafo, a indentacao nao conta.
+    """
+    import re
+
+    problemas = []
+    em_html = False
+    anterior_conteudo = False  # linha anterior faz parte de um paragrafo
+    for linha in markdown_fonte.splitlines():
+        vazia = not linha.strip()
+        if em_html:
+            if vazia:
+                em_html = False
+            anterior_conteudo = False
+            continue
+        if vazia:
+            anterior_conteudo = False
+            continue
+        indent = len(linha) - len(linha.lstrip(" "))
+        if indent >= 4 and not anterior_conteudo and "\t" not in linha[:1]:
+            problemas.append(linha)
+            continue
+        if indent <= 3 and re.match(r"</?(div|style|section|p|h[1-6]|table)\b", linha.lstrip(" "), re.I):
+            em_html = True
+            anterior_conteudo = False
+            continue
+        anterior_conteudo = True
+    return problemas
+
+
+def test_topo_da_agenda_publica_nao_aparece_como_codigo(banco, monkeypatch):
+    import pandas as pd
+    from streamlit.testing.v1 import AppTest
+
+    from data import repository as repo_mod
+    from modules import institucional
+
+    enviados = []
+    original = institucional.st.markdown
+
+    def capturar(corpo, *args, **kwargs):
+        enviados.append(str(corpo))
+        return original(corpo, *args, **kwargs)
+
+    monkeypatch.setattr(institucional.st, "markdown", capturar)
+    monkeypatch.setattr(repo_mod, "listar_igrejas", lambda: pd.DataFrame())
+
+    def script():
+        from modules import institucional
+
+        institucional._render_agenda_publica()
+
+    at = AppTest.from_function(script, default_timeout=60).run()
+    assert not at.exception, at.exception
+
+    topo = [c for c in enviados if 'class="fm-public-hero"' in c and "Agenda da Igreja" in c]
+    assert topo, "topo da agenda publica nao foi enviado"
+    for corpo in topo:
+        assert "max-height: 520px" in corpo  # cartazes continuam com o tamanho do PR 30
+        codigo = _linhas_que_viram_bloco_de_codigo(corpo)
+        assert not codigo, f"HTML do topo viraria bloco de codigo: {codigo[:3]}"
+        assert '<div class="fm-public-hero">' in corpo
+        assert "<h1>Agenda da Igreja</h1>" in corpo
+
+
+def test_detector_de_bloco_de_codigo_pega_o_topo_indentado():
+    from modules import institucional
+
+    antigo = institucional.CSS_CARDS_AGENDA + """
+        <div class="fm-public-hero">
+            <h1>Agenda da Igreja</h1>
+        </div>
+        """
+    assert _linhas_que_viram_bloco_de_codigo(antigo)

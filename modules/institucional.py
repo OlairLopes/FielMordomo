@@ -1403,9 +1403,11 @@ def _render_agenda_publica():
         validar_membro_eventos_por_cpf,
     )
 
+    # O CSS termina em </style> e linha em branco; HTML indentado depois disso
+    # vira bloco de codigo no Markdown. Por isso o topo vai sem indentacao.
     st.markdown(
         CSS_CARDS_AGENDA
-        + """
+        + _html_sem_indentacao("""
         <div class="fm-public-hero">
             <h1>Agenda da Igreja</h1>
             <p>
@@ -1414,7 +1416,7 @@ def _render_agenda_publica():
                 Eventos restritos não são exibidos nesta página.
             </p>
         </div>
-        """,
+        """),
         unsafe_allow_html=True,
     )
 
