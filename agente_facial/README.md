@@ -40,6 +40,36 @@ copy agente_facial\config.exemplo.json agente_facial\config.json
 
 Preencha `slug`, `api_url`, `chave` e `rtsp_url`. Este arquivo tem a chave da API e a senha da câmera: não compartilhe nem versione.
 
+### Trocar a câmera pela tela
+
+Dê dois cliques em `agente_facial\configurar_camera.bat`. A janela permite informar o IP, o MAC, a porta RTSP e a chave de acesso da câmera, testar a imagem e salvar no `config.json`, sem alterar os demais campos.
+
+- **Localizar pelo MAC:** encontra o IP atual da câmera se ele mudou.
+- **Porta RTSP:** costuma ser 554. O número certo aparece no app Mibo em Configurações > Avançado (ou Mais) > Redes > Configurações avançadas.
+- **Testar câmera:** mostra uma imagem, que não é gravada, e avisa se o IP for de um aparelho com outro MAC.
+- **Copiar link para o VLC:** copia o endereço da câmera sem a chave. O VLC pede o usuário (`admin`) e a chave ao abrir.
+- **RTSP ou RTMP:** use RTSP sempre que a câmera tiver. No RTMP, informe também o **IP deste computador**, que recebe as imagens (veja abaixo).
+- O MAC serve só para localizar e conferir a câmera; a tela não altera o MAC nem o IP do aparelho.
+- Depois de salvar, reinicie o agente para ele usar a nova câmera.
+
+### Câmera sem RTSP (RTMP)
+
+A câmera envia o vídeo a este computador e o programa gratuito MediaMTX o repassa ao agente. O vídeo não sai da rede local.
+
+1. Baixe o MediaMTX para Windows (amd64) em https://github.com/bluenviron/mediamtx/releases e extraia em `C:\mediamtx`.
+2. Na tela da câmera, escolha **RTMP**, confira o IP da câmera e o IP deste computador e clique em **Salvar**. Isso configura o MediaMTX para aceitar vídeo só dessa câmera.
+3. Libere a porta no PowerShell **como administrador**, trocando o IP pelo da câmera:
+
+```
+New-NetFirewallRule -DisplayName "Camera RTMP" -Direction Inbound -Protocol TCP -LocalPort 1935 -RemoteAddress IP_DA_CAMERA -Action Allow
+```
+
+4. Abra `C:\mediamtx\mediamtx.exe`. Ele precisa ficar aberto enquanto o agente roda.
+5. Clique em **Copiar endereço para a câmera** e use-o no app Mibo, em RTMP > Custom. Nunca use o endereço de um serviço externo, como o YouTube.
+6. Clique em **Testar câmera**.
+
+Reserve no roteador o IP da câmera e o deste computador. Se algum mudar, a imagem deixa de chegar.
+
 Opcional: `id_evento` fixa o evento em que o agente registra presença. Deixe `null` para o agente escolher sozinho (veja "Qual evento recebe a presença").
 
 ## 5. Cadastrar rostos

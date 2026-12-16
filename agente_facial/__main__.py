@@ -5,6 +5,7 @@
   python -m agente_facial --config agente_facial/config.json sincronizar
   python -m agente_facial --config agente_facial/config.json cadastrar --id 12 --foto foto.jpg
   python -m agente_facial --config agente_facial/config.json cadastrar --id 12 --camera
+  python -m agente_facial --config agente_facial/config.json camera   (tela para trocar a camera)
 """
 import argparse
 import logging
@@ -51,12 +52,23 @@ def main(argv=None) -> int:
     sub = parser.add_subparsers(dest="comando", required=True)
     sub.add_parser("executar", help="roda o reconhecimento continuo na entrada")
     sub.add_parser("sincronizar", help="apaga vetores de consentimentos revogados")
+    sub.add_parser("camera", help="abre a tela para trocar IP, MAC e chave da camera")
     cad = sub.add_parser("cadastrar", help="cadastra o rosto de um membro")
     cad.add_argument("--id", type=int, required=True, help="id_cadastro do membro")
     origem = cad.add_mutually_exclusive_group(required=True)
     origem.add_argument("--foto", help="arquivo de imagem com um unico rosto")
     origem.add_argument("--camera", action="store_true", help="captura um frame da camera")
     args = parser.parse_args(argv)
+
+    if args.comando == "camera":  # antes de carregar: serve tambem para a primeira configuracao
+        from agente_facial.interface import abrir
+
+        try:
+            abrir(args.config)
+        except (OSError, ValueError) as ex:
+            print(f"Erro na configuracao: {ex}", file=sys.stderr)
+            return 2
+        return 0
 
     handlers = [logging.StreamHandler()]
     if args.log:
