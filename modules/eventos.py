@@ -6,7 +6,9 @@ import streamlit as st
 
 from data.repository import (
     excluir_evento_igreja,
+    formatar_periodo_evento,
     listar_eventos_igreja,
+    normalizar_data_fim_evento,
     obter_evento_cartaz,
     salvar_evento_igreja,
 )
@@ -50,6 +52,23 @@ def _parse_data(valor, padrao=None):
         return padrao or _hoje()
 
 
+def _data_fim_do_campo(valor):
+    """Campo opcional 'Data de termino': vazio vira ''."""
+    if valor is None:
+        return ""
+    if isinstance(valor, (list, tuple)):
+        valor = valor[0] if valor else None
+    return valor.isoformat() if hasattr(valor, "isoformat") else str(valor or "")
+
+
+def _valor_data_fim(row):
+    valor = row.get("data_fim", "")
+    try:
+        return datetime.date.fromisoformat(str(valor or "").strip()[:10])
+    except (ValueError, TypeError):
+        return None
+
+
 def _idx(lista, valor, padrao=0):
     try:
         return lista.index(valor)
@@ -66,9 +85,17 @@ def _render_form(slug):
 
     with st.form("form_evento_novo", clear_on_submit=True):
         titulo = st.text_input("Título do evento")
-        c1, c2, c3 = st.columns(3)
-        data = c1.date_input("Data", value=_hoje(), format="DD/MM/YYYY")
-        hora_inicio = c2.text_input("Hora início", placeholder="19:00")
+        c1, c2 = st.columns(2)
+        data = c1.date_input("Data de início", value=_hoje(), format="DD/MM/YYYY")
+        data_fim = c2.date_input(
+            "Data de término (opcional)",
+            value=None,
+            format="DD/MM/YYYY",
+            help="Preencha só se o evento durar vários dias, por exemplo uma jornada de 14/12 a 20/12. "
+                 "Deixe em branco se o evento for de um dia só.",
+        )
+        c2a, c3 = st.columns(2)
+        hora_inicio = c2a.text_input("Hora início", placeholder="19:00")
         hora_fim = c3.text_input("Hora fim", placeholder="21:00")
 
         c4, c5 = st.columns(2)
@@ -92,6 +119,7 @@ def _render_form(slug):
 
         if st.form_submit_button("Salvar evento", type="primary", use_container_width=True):
             try:
+                data_fim_iso = normalizar_data_fim_evento(data.isoformat(), _data_fim_do_campo(data_fim))
                 salvar_evento_igreja(
                     slug,
                     titulo,
@@ -108,6 +136,7 @@ def _render_form(slug):
                     cartaz_nome=cartaz.name if cartaz else "",
                     cartaz_mime=cartaz.type if cartaz else "",
                     cartaz_bytes=cartaz.getvalue() if cartaz else None,
+                    data_fim=data_fim_iso,
                 )
                 st.success("Evento salvo com sucesso.")
                 st.rerun()
@@ -146,13 +175,18 @@ def _render_lista(slug):
     c3.metric("Membros", int((df["visibilidade"] == "Membros").sum()))
     c4.metric("Restritos", int((df["visibilidade"] == "Restrito").sum()))
 
+    if "data_fim" not in df.columns:
+        df["data_fim"] = ""
     exibir = df.copy()
-    exibir["data"] = exibir["data"].apply(_fmt_data)
+    exibir["data"] = [
+        formatar_periodo_evento(d, f) for d, f in zip(df["data"], df["data_fim"])
+    ]
+    exibir["data_fim"] = exibir["data_fim"].apply(lambda v: _fmt_data(v) if str(v or "").strip() else "")
     st.dataframe(
         exibir[[
             "data", "hora_inicio", "titulo", "local", "departamento",
             "visibilidade", "situacao", "responsavel",
-        ]],
+        ]].rename(columns={"data": "data / período"}),
         use_container_width=True,
         hide_index=True,
     )
@@ -164,7 +198,7 @@ def _render_lista(slug):
     )
 
     opcoes = {
-        f'{_fmt_data(row["data"])} - {row["titulo"]} ({row["visibilidade"]})': row
+        f'{formatar_periodo_evento(row["data"], row.get("data_fim", ""))} - {row["titulo"]} ({row["visibilidade"]})': row
         for _, row in df.iterrows()
     }
     escolha = st.selectbox("Selecionar evento para editar", list(opcoes.keys()))
@@ -186,9 +220,17 @@ def _render_lista(slug):
 
         with st.form(f"form_evento_editar_{id_evento}", clear_on_submit=True):
             titulo = st.text_input("Título", value=row["titulo"])
-            c1, c2, c3 = st.columns(3)
-            data = c1.date_input("Data", value=_parse_data(row["data"]), key=f"evento_data_{id_evento}", format="DD/MM/YYYY")
-            hora_inicio = c2.text_input("Hora início", value=row["hora_inicio"] or "")
+            c1, c2 = st.columns(2)
+            data = c1.date_input("Data de início", value=_parse_data(row["data"]), key=f"evento_data_{id_evento}", format="DD/MM/YYYY")
+            data_fim = c2.date_input(
+                "Data de término (opcional)",
+                value=_valor_data_fim(row),
+                format="DD/MM/YYYY",
+                help="Preencha só se o evento durar vários dias. Deixe em branco se o evento for de um dia só.",
+                key=f"evento_data_fim_{id_evento}",
+            )
+            c2a, c3 = st.columns(2)
+            hora_inicio = c2a.text_input("Hora início", value=row["hora_inicio"] or "")
             hora_fim = c3.text_input("Hora fim", value=row["hora_fim"] or "")
 
             c4, c5 = st.columns(2)
@@ -228,6 +270,7 @@ def _render_lista(slug):
 
             if st.form_submit_button("Atualizar evento", type="primary"):
                 try:
+                    data_fim_iso = normalizar_data_fim_evento(data.isoformat(), _data_fim_do_campo(data_fim))
                     salvar_evento_igreja(
                         slug,
                         titulo,
@@ -245,6 +288,7 @@ def _render_lista(slug):
                         cartaz_mime=cartaz.type if cartaz else "",
                         cartaz_bytes=cartaz.getvalue() if cartaz else None,
                         id_evento=id_evento,
+                        data_fim=data_fim_iso,
                     )
                     st.success("Evento atualizado.")
                     st.rerun()

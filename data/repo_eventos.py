@@ -7,6 +7,54 @@ from data.repo_base import (
 )
 
 
+# Ultimo dia do evento: a data de termino, quando preenchida; senao, a propria data.
+_SQL_FIM_EVENTO = "CASE WHEN COALESCE(data_fim, '') <> '' THEN data_fim ELSE data END"
+
+
+def _data_iso_ou_none(valor):
+    try:
+        return datetime.date.fromisoformat(str(valor or "").strip()[:10])
+    except (ValueError, TypeError):
+        return None
+
+
+def normalizar_data_fim_evento(data, data_fim):
+    """Valida a data de termino opcional de um evento da agenda.
+
+    Devolve '' quando nao ha termino (ou quando e igual ao inicio, ou seja, um
+    dia so) e a data ISO quando o evento dura varios dias.
+    """
+    if data_fim is None:
+        return ""
+    if isinstance(data_fim, (datetime.datetime, datetime.date)):
+        data_fim = data_fim.isoformat()[:10]
+    texto = str(data_fim).strip()
+    if not texto:
+        return ""
+    fim = _data_iso_ou_none(texto)
+    if fim is None:
+        raise ValueError("Data de término inválida.")
+    inicio = _data_iso_ou_none(data)
+    if inicio is not None and fim < inicio:
+        raise ValueError("A data de término não pode ser anterior à data de início.")
+    if inicio is not None and fim == inicio:
+        return ""
+    return fim.isoformat()
+
+
+def formatar_periodo_evento(data, data_fim=""):
+    """'14/12/2026' para evento de um dia; '14/12/2026 a 20/12/2026' para varios dias."""
+    def _br(valor):
+        d = _data_iso_ou_none(valor)
+        return d.strftime("%d/%m/%Y") if d else str(valor or "")
+
+    inicio = _br(data)
+    fim = _data_iso_ou_none(data_fim)
+    if fim is None or str(data_fim or "").strip()[:10] == str(data or "").strip()[:10]:
+        return inicio
+    return f"{inicio} a {fim.strftime('%d/%m/%Y')}"
+
+
 def listar_eventos_igreja(
     slug,
     data_inicio=None,
@@ -22,8 +70,10 @@ def listar_eventos_igreja(
         _garantir_tabelas_eventos(conn)
         where = []
         params = []
+        # O filtro pega todo evento cujo periodo cruza o intervalo consultado,
+        # para que um evento de varios dias apareca tambem nos dias do meio.
         if data_inicio:
-            where.append("data>=?")
+            where.append(f"{_SQL_FIM_EVENTO}>=?")
             params.append(str(data_inicio))
         if data_fim:
             where.append("data<=?")
@@ -39,7 +89,8 @@ def listar_eventos_igreja(
             where.append("situacao='Programado'")
         filtro = f"WHERE {' AND '.join(where)}" if where else ""
         return _read_sql_query_formatado(
-            f"""SELECT id_evento, titulo, data, hora_inicio, hora_fim, local,
+            f"""SELECT id_evento, titulo, data, COALESCE(data_fim, '') AS data_fim,
+                       hora_inicio, hora_fim, local,
                        departamento, descricao, responsavel, contato,
                        visibilidade, situacao, cartaz_nome,
                        CASE WHEN cartaz_bytes IS NULL THEN 0 ELSE 1 END AS tem_cartaz,
@@ -67,14 +118,15 @@ def listar_eventos_publicos(slug, incluir_membros=False, data_inicio=None, data_
     with _conn(db) as conn:
         _garantir_tabelas_eventos(conn)
         return _read_sql_query_formatado(
-            f"""SELECT id_evento, titulo, data, hora_inicio, hora_fim, local,
+            f"""SELECT id_evento, titulo, data, COALESCE(data_fim, '') AS data_fim,
+                       hora_inicio, hora_fim, local,
                        departamento, descricao, responsavel, contato,
                        visibilidade, situacao, cartaz_nome,
                        CASE WHEN cartaz_bytes IS NULL THEN 0 ELSE 1 END AS tem_cartaz
                 FROM eventos_igreja
                 WHERE visibilidade IN ({placeholders})
                       AND situacao='Programado'
-                      AND data>=?
+                      AND {_SQL_FIM_EVENTO}>=?
                       {filtro_fim}
                 ORDER BY data ASC, hora_inicio ASC, titulo ASC""",
             conn,
@@ -99,6 +151,7 @@ def salvar_evento_igreja(
     cartaz_mime="",
     cartaz_bytes=None,
     id_evento=None,
+    data_fim="",
 ):
     titulo = sanitizar(titulo)
     data = str(data or "").strip()
@@ -112,6 +165,7 @@ def salvar_evento_igreja(
         raise ValueError("Visibilidade invalida.")
     if situacao not in SITUACOES_EVENTO:
         raise ValueError("Situacao invalida.")
+    data_fim = normalizar_data_fim_evento(data, data_fim)
     db = _tenant_db(slug)
     if not db.exists():
         inicializar_tenant(slug)
@@ -136,14 +190,14 @@ def salvar_evento_igreja(
                 """UPDATE eventos_igreja
                    SET titulo=?, data=?, hora_inicio=?, hora_fim=?, local=?,
                        departamento=?, descricao=?, responsavel=?, contato=?,
-                       visibilidade=?, situacao=?,
+                       visibilidade=?, situacao=?, data_fim=?,
                        cartaz_nome=CASE WHEN ? THEN ? ELSE cartaz_nome END,
                        cartaz_mime=CASE WHEN ? THEN ? ELSE cartaz_mime END,
                        cartaz_bytes=CASE WHEN ? THEN ? ELSE cartaz_bytes END,
                        cartaz_enviado_em=CASE WHEN ? THEN datetime('now') ELSE cartaz_enviado_em END,
                        atualizado_em=datetime('now')
                    WHERE id_evento=?""",
-                dados + (
+                dados + (data_fim,) + (
                     int(tem_cartaz), sanitizar(cartaz_nome),
                     int(tem_cartaz), sanitizar(cartaz_mime),
                     int(tem_cartaz), cartaz_bytes,
@@ -156,13 +210,14 @@ def salvar_evento_igreja(
             """INSERT INTO eventos_igreja
                (titulo, data, hora_inicio, hora_fim, local, departamento,
                 descricao, responsavel, contato, visibilidade, situacao,
-                cartaz_nome, cartaz_mime, cartaz_bytes, cartaz_enviado_em)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CASE WHEN ? THEN datetime('now') ELSE '' END)""",
+                cartaz_nome, cartaz_mime, cartaz_bytes, cartaz_enviado_em, data_fim)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CASE WHEN ? THEN datetime('now') ELSE '' END, ?)""",
             dados + (
                 sanitizar(cartaz_nome),
                 sanitizar(cartaz_mime),
                 cartaz_bytes,
                 int(tem_cartaz),
+                data_fim,
             ),
         )
         return int(cur.lastrowid)
