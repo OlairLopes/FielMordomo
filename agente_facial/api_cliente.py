@@ -86,3 +86,15 @@ class ClienteApi:
     def registrar_presenca(self, id_cadastro: int, id_evento: int) -> dict:
         corpo = {"id_cadastro": int(id_cadastro), "id_evento": int(id_evento)}
         return self._requisitar("POST", self._caminho("presencas"), corpo)
+
+    def camera(self) -> dict:
+        """Endereco da camera cadastrado no site ({} se nao houver)."""
+        url = self._caminho("camera")
+        dados = self._campo(self._requisitar("GET", url), "camera", url)
+        if not isinstance(dados, dict):
+            raise RespostaInvalida(f"Resposta inesperada da API ({url}): 'camera' nao e um objeto.")
+        return dados
+
+    def informar_camera(self, situacao: str, versao: str, ip: str, mac: str) -> None:
+        corpo = {"situacao": situacao, "versao": versao, "ip": ip, "mac": mac}
+        self._requisitar("POST", self._caminho("camera/status"), corpo)

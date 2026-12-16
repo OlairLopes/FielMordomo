@@ -293,6 +293,32 @@ def biometria_registrar_presenca(
     return {"ok": True, "status": status}
 
 
+class StatusCamera(BaseModel):
+    situacao: str = Field(..., pattern="^(iniciando|ok|sem_imagem|falta_chave|erro)$")
+    versao: str = Field(default="", max_length=40, pattern=r"^[0-9T:.+\-]*$")
+    ip: str = Field(default="", max_length=15, pattern=r"^[0-9.]*$")
+    mac: str = Field(default="", max_length=17, pattern="^[0-9A-F:]*$")
+
+
+@app.get("/v1/igrejas/{slug}/biometria/camera", tags=["biometria"])
+def biometria_camera(
+    slug: str = Path(..., min_length=1, max_length=40),
+    slug_autenticado: str = Depends(autenticar_biometria),
+):
+    """Endereco da camera cadastrado no site. Nao inclui a chave de acesso, que o site nao tem."""
+    return {"camera": repo.obter_camera_entrada(slug_autenticado)}
+
+
+@app.post("/v1/igrejas/{slug}/biometria/camera/status", tags=["biometria"])
+def biometria_status_camera(
+    corpo: StatusCamera,
+    slug: str = Path(..., min_length=1, max_length=40),
+    slug_autenticado: str = Depends(autenticar_biometria),
+):
+    repo.registrar_status_camera(slug_autenticado, corpo.situacao, corpo.versao, corpo.ip, corpo.mac)
+    return {"ok": True}
+
+
 @app.get("/v1/saude", tags=["sistema"])
 def saude():
     return {"ok": True}
