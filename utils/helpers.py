@@ -261,3 +261,24 @@ def cabecalho_modulo(titulo: str) -> None:
         f'display:inline-block;">{html.escape(titulo)}</h2></div>',
         unsafe_allow_html=True,
     )
+
+
+TZ_BRASILIA = datetime.timezone(datetime.timedelta(hours=-3))
+
+
+def horario_utc_para_brasilia(valor, tamanho: int | None = None) -> str:
+    """Converte um horario UTC gravado pelo SQLite (datetime('now'), 'aaaa-mm-dd hh:mm:ss')
+    para o horario de Brasilia (UTC-3), mantendo o mesmo formato de texto.
+
+    Se o valor estiver vazio ou nao for reconhecido, devolve o proprio valor (como texto).
+    """
+    texto = str(valor or "").strip()
+    if not texto:
+        return texto
+    try:
+        utc = datetime.datetime.strptime(texto[:19].replace("T", " "), "%Y-%m-%d %H:%M:%S")
+    except ValueError:
+        return texto[:tamanho] if tamanho else texto
+    local = utc.replace(tzinfo=datetime.timezone.utc).astimezone(TZ_BRASILIA)
+    saida = local.strftime("%Y-%m-%d %H:%M:%S")
+    return saida[:tamanho] if tamanho else saida

@@ -32,7 +32,7 @@ from data.repository import (
 )
 from modules.comunidade_ui import nome_igreja_sessao, painel_envio_manual, usuario_sessao
 from utils.helpers import gerar_csv, slug_da_sessao
-from utils.helpers import cabecalho_modulo
+from utils.helpers import cabecalho_modulo, horario_utc_para_brasilia
 
 
 LOGGER = logging.getLogger(__name__)
@@ -466,8 +466,14 @@ def _render_pedidos(slug):
         return
 
     st.metric("Pedidos no período", len(df))
+    # Horarios gravados em UTC (datetime('now')); mostra e exporta em horario de Brasilia.
+    # Copia so para exibicao: o df original segue em UTC para a tela de resposta, que converte por conta propria.
+    df_exibicao = df.copy()
+    for coluna in ("criado_em", "respondido_em", "resposta_enviada_em"):
+        if coluna in df_exibicao.columns:
+            df_exibicao[coluna] = df_exibicao[coluna].map(horario_utc_para_brasilia)
     st.dataframe(
-        df[[
+        df_exibicao[[
             "id_pedido", "criado_em", "congregacao", "nome_membro", "tipo_pedido",
             "motivo_oracao", "privacidade", "deseja_visita", "data_visita",
             "hora_inicio", "status", "notificacao_status", "respondido_em", "resposta_enviada_em",
@@ -477,7 +483,7 @@ def _render_pedidos(slug):
     )
     st.download_button(
         "Baixar pedidos CSV",
-        data=gerar_csv(df),
+        data=gerar_csv(df_exibicao),
         file_name="pedidos_oracao.csv",
         mime="text/csv",
     )
@@ -529,9 +535,9 @@ def _render_resposta(slug, row):
     st.markdown("#### Resposta da liderança" if lideranca else "#### Responder: a igreja orou")
     resposta_salva = str(row.get("resposta") or "")
     if resposta_salva:
-        st.success(f"Resposta gravada em {row.get('respondido_em') or '-'} por {row.get('respondido_por') or '-'}.")
+        st.success(f"Resposta gravada em {horario_utc_para_brasilia(row.get('respondido_em')) or '-'} por {row.get('respondido_por') or '-'}.")
         if row.get("resposta_enviada_em"):
-            st.caption(f"Enviada em {row['resposta_enviada_em']} ({row.get('resposta_canal') or '-'}).")
+            st.caption(f"Enviada em {horario_utc_para_brasilia(row['resposta_enviada_em'])} ({row.get('resposta_canal') or '-'}).")
     with st.form(f"form_resposta_pedido_{id_pedido}"):
         texto = st.text_area(
             "Mensagem para quem pediu",

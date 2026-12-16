@@ -20,7 +20,7 @@ from data.repository import (
     registrar_uso_publico,
 )
 from modules.comunidade_ui import esc
-from utils.helpers import formatar_data
+from utils.helpers import formatar_data, horario_utc_para_brasilia
 
 LOGGER = logging.getLogger(__name__)
 ROTULO_TIPO = {
@@ -88,14 +88,14 @@ def html_pedidos(pedidos):
         tipo = ROTULO_TIPO.get(p.get("tipo_pedido"), p.get("tipo_pedido") or "Pedido")
         resposta = ""
         if p.get("resposta"):
-            quando = f" ({esc(p.get('respondido_em'))[:16]})" if p.get("respondido_em") else ""
+            quando = f" ({esc(horario_utc_para_brasilia(p.get('respondido_em'), 16))})" if p.get("respondido_em") else ""
             resposta = f'<div class="fm-pedido-resposta"><strong>Resposta da igreja{quando}:</strong><br>{esc(p["resposta"])}</div>'
         motivo = f" · {esc(p.get('motivo_oracao'))}" if p.get("motivo_oracao") else ""
         partes.append(
             f'<div class="fm-pedido-card"><h4>{esc(tipo)}{motivo}</h4>'
             f'<span class="fm-pedido-status">{esc(p.get("status") or "Novo")}</span>'
             f'<p>{esc(p.get("pedido"))}</p>'
-            f'<div class="fm-pedido-meta">Enviado em {esc(str(p.get("criado_em") or "")[:16])}</div>'
+            f'<div class="fm-pedido-meta">Enviado em {esc(horario_utc_para_brasilia(p.get("criado_em"), 16))}</div>'
             f"{resposta}</div>"
         )
     return "".join(partes)
