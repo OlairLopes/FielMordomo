@@ -364,7 +364,15 @@ def registrar_geo_presenca(
                    dentro_raio=excluded.dentro_raio,
                    presente=excluded.presente,
                    status=excluded.status,
-                   registrado_em=datetime('now')""",
+                   registrado_em=datetime('now')
+               WHERE NOT (
+                   -- Presenca ja marcada pelo reconhecimento facial nao e apagada
+                   -- nem trocada por um registro posterior que nao seja facial (GPS).
+                   -- Um novo registro facial pode atualizar.
+                   geo_presencas.presente = 1
+                   AND LOWER(COALESCE(geo_presencas.status, '')) LIKE '%reconhecimento facial%'
+                   AND LOWER(COALESCE(excluded.status, '')) NOT LIKE '%reconhecimento facial%'
+               )""",
             dados,
         )
         return True
