@@ -287,9 +287,8 @@ def _valor_importacao(valor):
         numero = float(texto)
     except ValueError:
         return 0.0
-    if negativo:
-        numero = -abs(numero)
-    return abs(numero)
+    # Negativo (Pix enviado, estorno) volta negativo para nao virar dizimo.
+    return -abs(numero) if negativo or numero < 0 else numero
 
 
 def _preparar_importacao_dizimos_pix(
@@ -328,9 +327,14 @@ def _preparar_importacao_dizimos_pix(
 
     linhas = []
     lancamentos = []
+    sem_valor = 0
     for idx, row in df_csv.iterrows():
-        data = pd.to_datetime(row.get(col_data), errors="coerce", dayfirst=True)
         valor = _valor_importacao(row.get(col_valor))
+        if valor <= 0:
+            # Valor zero, em branco ou negativo: a linha nem entra na conferencia.
+            sem_valor += 1
+            continue
+        data = pd.to_datetime(row.get(col_data), errors="coerce", dayfirst=True)
         nome_bruto = str(row.get(col_nome, "") or "").strip()
         transacao = str(row.get(col_transacao, "") or "").strip() if col_transacao else ""
         membro = mapa_membros.get(_normalizar_texto_importacao(nome_bruto))
@@ -339,8 +343,6 @@ def _preparar_importacao_dizimos_pix(
         motivo = ""
         if pd.isna(data):
             status, motivo = "Ignorado", "Data invalida"
-        elif valor <= 0:
-            status, motivo = "Ignorado", "Valor invalido"
         elif membro is None:
             status, motivo = "Ignorado", "Membro nao encontrado pelo nome"
         elif transacao and transacao in transacoes_existentes:
@@ -377,7 +379,9 @@ def _preparar_importacao_dizimos_pix(
             "Motivo": motivo,
         })
 
-    return pd.DataFrame(linhas), lancamentos
+    colunas = ["Linha", "Data", "Membro informado", "Membro vinculado", "Valor",
+               "Transacao Pix", "Status", "Motivo"]
+    return pd.DataFrame(linhas, columns=colunas), lancamentos, sem_valor
 
 
 def _link_whatsapp(tel, mensagem):
@@ -1720,7 +1724,7 @@ def render():
                             col_transacao = col_transacao_padrao
                             st.caption(f"Identificador Pix detectado em: {col_transacao_padrao}")
 
-                        preview, lancamentos_importar = _preparar_importacao_dizimos_pix(
+                        preview, lancamentos_importar, sem_valor = _preparar_importacao_dizimos_pix(
                             df_pix_csv, membros, df_lanc,
                             col_data, col_nome, col_valor,
                             col_transacao=col_transacao,
@@ -1728,11 +1732,17 @@ def render():
                         total_prontos = int((preview["Status"] == "Pronto").sum())
                         total_ignorados = int((preview["Status"] != "Pronto").sum())
                         p1, p2, p3 = st.columns(3)
-                        p1.metric("Linhas no CSV", len(preview))
+                        p1.metric("Linhas com valor", len(preview))
                         p2.metric("Prontas para importar", total_prontos)
                         p3.metric("Ignoradas", total_ignorados)
 
-                        st.dataframe(preview, use_container_width=True, hide_index=True)
+                        if sem_valor:
+                            st.caption(
+                                f"{sem_valor} linha(s) com valor zero, em branco ou negativo "
+                                "foram desconsideradas e não aparecem abaixo."
+                            )
+                        if not preview.empty:
+                            st.dataframe(preview, use_container_width=True, hide_index=True)
 
                         if total_prontos:
                             if st.button(
